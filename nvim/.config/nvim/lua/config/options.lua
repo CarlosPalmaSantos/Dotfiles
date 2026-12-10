@@ -17,6 +17,13 @@ vim.g.loaded_zipPlugin = 1
 vim.g.loaded_tohtml = 1
 vim.g.loaded_2html_plugin = 1
 
+-- dotnet global tools (csharpier) are often missing from PATH when Neovim is
+-- started outside a login shell.
+local dotnet_tools = vim.fs.joinpath(vim.env.HOME, ".dotnet/tools")
+if vim.fn.isdirectory(dotnet_tools) == 1 and not vim.env.PATH:find(dotnet_tools, 1, true) then
+  vim.env.PATH = dotnet_tools .. ":" .. vim.env.PATH
+end
+
 opt.number = true
 opt.relativenumber = true
 opt.signcolumn = "yes"

@@ -64,6 +64,16 @@ nvim
 - `:TSUpdate` — (re)build tree-sitter parsers
 - `vim.pack.update()` — review and apply plugin updates
 
+### Rebuild blink.cmp's fuzzy matcher
+
+The `PackChanged` hook only runs on install/update. After installing `rust`:
+
+```
+cd ~/.local/share/nvim/site/pack/core/opt/blink.cmp && cargo build --release
+```
+
+Until then blink.cmp silently uses its Lua matcher.
+
 ## Notes
 
 - LSP servers are detected at startup; if a binary is missing it is simply not
