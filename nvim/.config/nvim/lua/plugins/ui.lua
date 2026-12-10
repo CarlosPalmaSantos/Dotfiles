@@ -32,4 +32,13 @@ return {
       },
     },
   },
+  {
+    "nvim-telescope/telescope-ui-select.nvim",
+    event = "VeryLazy",
+    dependencies = { "nvim-telescope/telescope.nvim" },
+    config = function()
+      -- Le decimos a telescope que cargue la extensión una vez instalado
+      require("telescope").load_extension "ui-select"
+    end,
+  },
 }
