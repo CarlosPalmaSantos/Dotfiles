@@ -18,6 +18,10 @@ require("catppuccin").setup {
 }
 vim.cmd.colorscheme "catppuccin"
 
+-- Icons (filetypes, files, diagnostics) for snacks, lualine and friends.
+require("mini.icons").setup()
+MiniIcons.mock_nvim_web_devicons()
+
 require("lualine").setup {
   options = {
     theme = "auto",

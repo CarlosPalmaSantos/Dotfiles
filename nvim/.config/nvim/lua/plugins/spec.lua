@@ -7,6 +7,7 @@ end
 local specs = {
   { src = gh "catppuccin/nvim", name = "catppuccin" },
   gh "nvim-lualine/lualine.nvim",
+  gh "nvim-mini/mini.icons",
   gh "folke/which-key.nvim",
   gh "folke/snacks.nvim",
   gh "lewis6991/gitsigns.nvim",

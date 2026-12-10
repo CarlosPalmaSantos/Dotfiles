@@ -54,19 +54,13 @@ if omnisharp then
   })
 end
 
--- Angular needs the project's own TypeScript install plus its templates.
+-- Angular: use lspconfig's own config. It probes the project's node_modules and
+-- only starts in real Angular workspaces (angular.json / nx.json), so it will
+-- not hijack plain Node/NestJS projects.
 local ngserver = exe { "ngserver" }
 if ngserver then
   vim.lsp.config("angularls", {
-    cmd = {
-      ngserver,
-      "--stdio",
-      "--tsProbeLocations",
-      vim.fn.getcwd() .. "/node_modules",
-      "--ngProbeLocations",
-      vim.fn.getcwd() .. "/node_modules",
-    },
-    root_markers = { "angular.json", "nx.json", "project.json", "package.json", ".git" },
+    workspace_required = true,
   })
 end
 
