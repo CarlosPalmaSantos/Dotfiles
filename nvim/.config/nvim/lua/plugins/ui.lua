@@ -1,44 +1,48 @@
-return {
-  {
-    "folke/noice.nvim",
-    event = "VeryLazy",
-    dependencies = { "MunifTanjim/nui.nvim", "rcarriga/nvim-notify" },
-    opts = {
-      lsp = {
-        signature = { enabled = false },
-        hover = {
-          enabled = true,
-          opts = { border = "rounded" },
-        },
-        override = {
-          ["vim.lsp.util.convert_input_to_markdown_lines"] = true,
-          ["vim.lsp.util.set_editing_helper"] = true,
-          ["toml.lsp.util.stylize_markdown"] = true,
-        },
-      },
-      presets = {
-        command_palette = true,
-        long_message_to_split = true,
-        lsp_doc_border = true,
-      },
-    },
+-- Theme, statusline and key hints. Cheap enough for startup.
+require("catppuccin").setup {
+  flavour = "mocha",
+  transparent_background = false,
+  styles = {
+    comments = { "italic" },
+    conditionals = { "italic" },
   },
-  {
-    "NvChad/nvim-colorizer.lua",
-    opts = {
-      user_default_options = {
-        tailwind = true,
-        mode = "background",
-      },
-    },
+  integrations = {
+    blink_cmp = true,
+    gitsigns = true,
+    lualine = false, -- lualine's own theme is used below
+    native_lsp = { enabled = true },
+    snacks = true,
+    treesitter = true,
+    which_key = true,
   },
-  {
-    "nvim-telescope/telescope-ui-select.nvim",
-    event = "VeryLazy",
-    dependencies = { "nvim-telescope/telescope.nvim" },
-    config = function()
-      -- Le decimos a telescope que cargue la extensión una vez instalado
-      require("telescope").load_extension "ui-select"
-    end,
+}
+vim.cmd.colorscheme "catppuccin"
+
+require("lualine").setup {
+  options = {
+    theme = "auto",
+    globalstatus = true,
+    section_separators = "",
+    component_separators = "",
   },
+  sections = {
+    lualine_a = { "mode" },
+    lualine_b = { "branch", "diff" },
+    lualine_c = { { "diagnostics" }, { "filename", path = 1 } },
+    lualine_x = { "filetype" },
+    lualine_y = { "progress" },
+    lualine_z = { "location" },
+  },
+}
+
+require("which-key").setup {
+  preset = "classic",
+  delay = 300,
+}
+require("which-key").add {
+  { "<leader>b", group = "Buffers" },
+  { "<leader>c", group = "Code" },
+  { "<leader>f", group = "Find" },
+  { "<leader>g", group = "Git" },
+  { "<leader>t", group = "Terminal" },
 }

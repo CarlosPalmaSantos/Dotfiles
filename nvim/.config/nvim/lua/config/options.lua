@@ -1,0 +1,72 @@
+local opt = vim.opt
+
+-- Providers we do not use.
+vim.g.loaded_perl_provider = 0
+vim.g.loaded_ruby_provider = 0
+vim.g.loaded_node_provider = 0
+vim.g.loaded_python3_provider = 0
+
+-- Built-in plugins we do not use.
+vim.g.loaded_netrw = 1
+vim.g.loaded_netrwPlugin = 1
+vim.g.loaded_gzip = 1
+vim.g.loaded_tar = 1
+vim.g.loaded_tarPlugin = 1
+vim.g.loaded_zip = 1
+vim.g.loaded_zipPlugin = 1
+vim.g.loaded_tohtml = 1
+vim.g.loaded_2html_plugin = 1
+
+opt.number = true
+opt.relativenumber = true
+opt.signcolumn = "yes"
+opt.cursorline = true
+opt.termguicolors = true
+opt.mouse = "a"
+opt.clipboard = "unnamedplus"
+
+opt.expandtab = true
+opt.shiftwidth = 2
+opt.tabstop = 2
+opt.softtabstop = 2
+opt.smartindent = true
+opt.breakindent = true
+
+opt.wrap = false
+opt.scrolloff = 4
+opt.sidescrolloff = 8
+opt.splitright = true
+opt.splitbelow = true
+
+opt.ignorecase = true
+opt.smartcase = true
+opt.incsearch = true
+opt.hlsearch = false
+
+opt.updatetime = 250
+opt.timeoutlen = 400
+opt.undofile = true
+opt.swapfile = false
+opt.backup = false
+
+opt.laststatus = 3
+opt.showmode = false
+opt.pumheight = 12
+opt.completeopt = { "menuone", "noselect" }
+opt.winborder = "rounded"
+opt.fillchars = { eob = " " }
+
+vim.diagnostic.config {
+  virtual_text = { spacing = 2, source = "if_many" },
+  severity_sort = true,
+  float = { border = "rounded", source = true },
+  jump = { float = true },
+  signs = {
+    text = {
+      [vim.diagnostic.severity.ERROR] = "E",
+      [vim.diagnostic.severity.WARN] = "W",
+      [vim.diagnostic.severity.INFO] = "I",
+      [vim.diagnostic.severity.HINT] = "H",
+    },
+  },
+}
