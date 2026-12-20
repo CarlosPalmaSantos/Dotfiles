@@ -3,3 +3,5 @@
 nvim/.config/nvim/swap/
 nvim/.config/nvim/undo/
 /nvim/.config/nvim/lazy-lock.json
+/zsh/.config/zsh/ohmyzsh/
+/zsh/.config/zsh/.p10k.zsh
