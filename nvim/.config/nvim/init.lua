@@ -7,6 +7,7 @@ vim.loader.enable()
 
 require "config.options"
 require "config.keymaps"
+require "config.cheatsheet"
 require "config.autocmds"
 
 -- Installs (or loads from disk) every plugin and registers build hooks.

@@ -34,9 +34,10 @@ local function ensure()
   require("conform").setup(opts)
 end
 
--- conform's own format_on_save autocmd only exists after setup, so trigger the
--- first save manually and let conform handle the rest.
-vim.api.nvim_create_autocmd("BufWritePre", {
+-- conform's format_on_save autocmd is created by setup(). Creating it from
+-- inside BufWritePre is too late for that same save (the first save was never
+-- formatted), so set up when a file is opened instead.
+vim.api.nvim_create_autocmd({ "BufReadPost", "BufNewFile", "BufWritePre" }, {
   callback = function()
     ensure()
   end,

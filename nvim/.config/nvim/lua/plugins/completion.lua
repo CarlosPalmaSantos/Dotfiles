@@ -16,6 +16,8 @@ local function setup()
       ["<C-d>"] = { "show", "hide" },
     },
     appearance = { nerd_font_variant = "mono" },
+    -- Use the Rust matcher when built, otherwise the Lua one without warning.
+    fuzzy = { implementation = "prefer_rust" },
     completion = {
       documentation = { auto_show = true, auto_show_delay_ms = 300 },
       ghost_text = { enabled = true },

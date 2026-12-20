@@ -70,10 +70,11 @@ vim.diagnostic.config {
   jump = { float = true },
   signs = {
     text = {
-      [vim.diagnostic.severity.ERROR] = "E",
-      [vim.diagnostic.severity.WARN] = "W",
-      [vim.diagnostic.severity.INFO] = "I",
-      [vim.diagnostic.severity.HINT] = "H",
+      -- Nerd Font glyphs (nf-fa-*), built from codepoints so they survive any editor.
+      [vim.diagnostic.severity.ERROR] = vim.fn.nr2char(0xf057),
+      [vim.diagnostic.severity.WARN] = vim.fn.nr2char(0xf071),
+      [vim.diagnostic.severity.INFO] = vim.fn.nr2char(0xf05a),
+      [vim.diagnostic.severity.HINT] = vim.fn.nr2char(0xf0eb),
     },
   },
 }

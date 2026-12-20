@@ -8,6 +8,7 @@ run and pinned in `nvim-pack-lock.json` (commit that file).
 init.lua
 lua/config/options.lua     editor options, providers off
 lua/config/keymaps.lua     global mappings
+lua/config/cheatsheet.lua  floating keyboard shortcuts reference
 lua/config/autocmds.lua    yank highlight, autoread, cursor restore, filetypes
 lua/plugins/spec.lua       every plugin + build hooks (vim.pack)
 lua/plugins/ui.lua         catppuccin mocha, lualine, which-key
@@ -82,3 +83,9 @@ Until then blink.cmp silently uses its Lua matcher.
   Neovim from the project root.
 - blink.cmp is pinned to `1.*`; `cargo build --release` runs from the
   `PackChanged` hook after install/update.
+
+## Atajos de teclado
+
+- `Espacio + ?` — abrir la chuleta flotante de atajos.
+- `:Cheatsheet` — abrir la misma chuleta desde el modo comando.
+- `q` o `Esc` — cerrar la chuleta.
