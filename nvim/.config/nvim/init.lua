@@ -1,27 +1,41 @@
--- Neovim 0.12+ config: vim.pack (native plugin manager), no external deps.
+vim.g.base46_cache = vim.fn.stdpath "data" .. "/base46/"
 vim.g.mapleader = " "
-vim.g.maplocalleader = " "
+local opt = vim.opt
 
--- Cache compiled Lua modules on startup.
-vim.loader.enable()
+opt.number = true
+opt.relativenumber = true
 
-require "config.options"
-require "config.keymaps"
-require "config.cheatsheet"
-require "config.autocmds"
+-- bootstrap lazy and all plugins
+local lazypath = vim.fn.stdpath "data" .. "/lazy/lazy.nvim"
 
--- Installs (or loads from disk) every plugin and registers build hooks.
-require "plugins.spec"
+if not vim.uv.fs_stat(lazypath) then
+  local repo = "https://github.com/folke/lazy.nvim.git"
+  vim.fn.system { "git", "clone", "--filter=blob:none", repo, "--branch=stable", lazypath }
+end
 
--- Startup cost is kept low: only what the first screen needs is set up here.
-require "plugins.ui"
-require "plugins.snacks"
-require "plugins.treesitter"
-require "plugins.lsp"
+vim.opt.rtp:prepend(lazypath)
 
--- Deferred: blink.cmp (InsertEnter), conform (BufWritePre), gitsigns
--- (BufReadPost), claudecode (after startup). See each module.
-require "plugins.completion"
-require "plugins.conform"
-require "plugins.gitsigns"
-require "plugins.claude"
+local lazy_config = require "configs.lazy"
+
+-- load plugins
+require("lazy").setup({
+  {
+    "NvChad/NvChad",
+    lazy = false,
+    branch = "v2.5",
+    import = "nvchad.plugins",
+  },
+
+  { import = "plugins" },
+}, lazy_config)
+
+-- load theme
+dofile(vim.g.base46_cache .. "defaults")
+dofile(vim.g.base46_cache .. "statusline")
+
+require "options"
+require "autocmds"
+
+vim.schedule(function()
+  require "mappings"
+end)
