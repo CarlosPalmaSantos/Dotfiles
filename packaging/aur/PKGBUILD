@@ -9,7 +9,7 @@ depends=('bash' 'git' 'sudo')
 makedepends=('git')
 # MAGINTHEMER_SRC lets CI build from its own checkout
 source=("$pkgname::git+${MAGINTHEMER_SRC:-$url.git}" 'maginthemer.sh')
-sha256sums=('SKIP' 'a1005dd26c3f093fd6ad70ec2ec317ee00e245dcd41815b582340d8bfd04c38d')
+sha256sums=('SKIP' 'cb6d78d9f63f23c29efb6b10aeb8a16e4eb46bd9a690ee053e7c48d703341d0f')
 
 # Every commit is a new version, so yay sees the update
 pkgver() {

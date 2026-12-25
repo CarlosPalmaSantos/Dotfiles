@@ -13,18 +13,25 @@ version=$(cat "$share/VERSION")
 checkout=${MAGINTHEMER_DIR:-}
 [[ -n $checkout || ! -x $HOME/dotfiles/maginthemer ]] || checkout=$HOME/dotfiles
 
-changed=0
-[[ -f $seen && $(cat "$seen") == "$version" ]] || changed=1
-
 if [[ -n $checkout ]]; then
   dir=$checkout
-  if ((changed)) && [[ -z $(git -C "$dir" status --porcelain --untracked-files=no) ]]; then
-    echo ">> Package updated to $version: pulling $dir"
-    git -C "$dir" pull --ff-only || echo ">> Pull failed, using the current files" >&2
+  # The package version ends in its commit. Until the checkout has that commit
+  # it is older than the package, so pull, and keep trying on later runs.
+  commit=${version##*.}
+  has_commit() { git -C "$dir" merge-base --is-ancestor "$commit" HEAD 2>/dev/null; }
+  if ! has_commit; then
+    if [[ -z $(git -C "$dir" status --porcelain --untracked-files=no) ]]; then
+      echo ">> $dir is older than the package ($version): pulling"
+      git -C "$dir" pull --ff-only || true
+    fi
+    has_commit || {
+      echo ">> $dir could not be updated to $version, running the old files." >&2
+      echo ">> See why with: git -C $dir status && git -C $dir pull" >&2
+    }
   fi
 else
   dir=$data
-  if ((changed)) || [[ ! -x $dir/maginthemer ]]; then
+  if [[ ! -f $seen || $(cat "$seen") != "$version" ]] || [[ ! -x $dir/maginthemer ]]; then
     echo ">> Installing MaginThemer $version into $dir"
     # Keep the previous version, in case you had edited a file
     if [[ -d $dir ]]; then
