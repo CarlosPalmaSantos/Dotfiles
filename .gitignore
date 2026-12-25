@@ -1,9 +1,13 @@
 .zsh_history
 .zcompdump*
-nvim/.config/nvim/swap/
-nvim/.config/nvim/undo/
-/nvim/.config/nvim/lazy-lock.json
-/zsh/.config/zsh/ohmyzsh/
-/zsh/.config/zsh/.p10k.zsh
-/kitty/.config/kitty/local.conf
-/kitty/.config/kitty/yami*.conf
+modules/nvim/files/swap/
+modules/nvim/files/undo/
+modules/nvim/files/lazy-lock.json
+# Per-device kitty choices and files written by YAMI
+modules/kitty/files/local.conf
+modules/kitty/files/yami*.conf
+# Left over from the old layout on existing machines
+/zsh/
+/tmux/
+/kitty/
+/nvim/

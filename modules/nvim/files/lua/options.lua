@@ -36,3 +36,7 @@ vim.fn.sign_define("DapStopped", {
   text = "▶",
   texthl = "DapStopped",
 })
+
+local mt = require "mt"
+vim.g.notifications = mt.notifications == true
+vim.o.relativenumber = mt.relativenumber ~= false

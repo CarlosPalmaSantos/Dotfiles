@@ -16,11 +16,12 @@ local options = {
     zig = { "zigfmt" },
   },
 
-  format_on_save = {
+  -- "maginthemer config nvim" can turn this off
+  format_on_save = require("mt").format_on_save ~= false and {
     -- These options will be passed to conform.format()
     timeout_ms = 1000,
     lsp_fallback = true,
-  },
+  } or nil,
 }
 
 return options

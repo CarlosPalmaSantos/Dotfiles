@@ -6,6 +6,7 @@
 #   maginthemer update              pull the repo, upgrade, refresh saved modules
 #   maginthemer theme               menu, or theme NAME [--font F --size N --opacity O]
 #   maginthemer prompt              menu, or prompt PRESET | shared | edit
+#   maginthemer config              menu, or config MODULE [KEY VALUE]
 #   maginthemer status              saved modules, look and prompt
 #
 #   --dry-run     print what would be done, change nothing
@@ -21,9 +22,10 @@ SYNC_FLAG="${TMPDIR:-/tmp}/maginthemer-synced.$$"
 DRY_RUN=0
 UPDATING=0
 
-for lib in common look prompt modules ui; do
+for lib in common ui; do
   source "$ROOT_DIR/lib/$lib.sh"
 done
+load_modules
 
 usage() { sed -n '2,/^set /s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"; }
 
@@ -112,12 +114,31 @@ cmd_update() { # skipped-ids...
 cmd_status() {
   current_look
   echo "modules: $(saved_modules | tr '\n' ' ')"
-  echo "prompt:  $(current_prompt)"
+  echo "prompt:  $(get_zsh prompt)"
   echo "kitty:   theme=$CUR_THEME font=$CUR_FONT size=$CUR_SIZE opacity=$CUR_OPACITY"
 }
 
+need_terminal() { [[ -t 0 && -t 1 ]] || die "No terminal for the menu: see --help."; }
+
+cmd_config() { # [module [key value]]
+  local id=${1:-}
+  [[ -z $id || " ${IDS[*]} " == *" $id "* ]] || die "Unknown module: $id"
+  if (($# == 3)); then
+    declare -F "set_$id" >/dev/null || die "$id has no settings."
+    "choices_$id" "$2" | grep -xF -- "$3" >/dev/null || die "Cannot set $id $2 to '$3'. Choices: $("choices_$id" "$2" | tr '\n' ' ')"
+    "set_$id" "$2" "$3"
+  elif (($# == 2)); then
+    die "Usage: maginthemer config MODULE KEY VALUE"
+  else
+    need_terminal
+    open_screen
+    if [[ -n $id ]]; then config_module "$id"; else config_menu; fi
+    close_screen
+  fi
+}
+
 main() {
-  local ACTION="" PROMPT="" interactive=1 pull=1 id other skipped=() wanted unwanted var
+  local ACTION="" PROMPT="" CONFIG=() interactive=1 pull=1 id other skipped=() wanted unwanted var
   while (($#)); do
     case $1 in
       install | update | status) ACTION=$1 ;;
@@ -128,6 +149,10 @@ main() {
       prompt)
         ACTION=prompt
         if [[ -n ${2:-} && $2 != --* ]]; then PROMPT=$2; shift; fi
+        ;;
+      config)
+        ACTION=config
+        while [[ -n ${2:-} && $2 != --* ]]; do CONFIG+=("$2"); shift; done
         ;;
       --all)
         interactive=0
@@ -160,7 +185,7 @@ main() {
       --list)
         echo "themes: $(theme_names | tr '\n' ' ')"
         echo "fonts:  ${FONTS[*]}"
-        echo "prompt: $(prompt_names | tr '\n' ' ')"
+        echo "prompt: $(choices_zsh prompt | tr '\n' ' ')"
         return 0
         ;;
       -h | --help) usage; return 0 ;;
@@ -171,6 +196,7 @@ main() {
 
   # --all / --only mean install when no command was given
   if [[ -z $ACTION ]] && ((!interactive)); then ACTION=install; fi
+  migrate_layout
   if [[ $ACTION == status ]]; then cmd_status; return 0; fi
   check_look
   ((EUID != 0)) || die "Run as your own user, not root."
@@ -182,11 +208,13 @@ main() {
     ON[$id]=0
   done
 
+  if [[ $ACTION == config ]]; then cmd_config "${CONFIG[@]}"; return; fi
+  if [[ $ACTION == prompt ]]; then cmd_config zsh ${PROMPT:+prompt "$PROMPT"}; return; fi
+
   local mode=add
   if [[ -z $ACTION ]] || { ((interactive)) && [[ $ACTION == install ]]; } ||
-    [[ $ACTION == theme && "$THEME$FONT$SIZE$OPACITY" == keepkeepkeepkeep ]] ||
-    [[ $ACTION == prompt && -z $PROMPT ]]; then
-    [[ -t 0 && -t 1 ]] || die "No terminal for the menu: see --help."
+    [[ $ACTION == theme && "$THEME$FONT$SIZE$OPACITY" == keepkeepkeepkeep ]]; then
+    need_terminal
     # Skipped modules are not offered
     for other in "${skipped[@]}"; do
       local kept=()
@@ -205,11 +233,6 @@ main() {
         look_pages || exit 0
         close_screen
         ;;
-      prompt)
-        open_screen
-        prompt_page || exit 0
-        close_screen
-        ;;
     esac
     ACTION=${ACTION:-install}
     mode=replace
@@ -226,7 +249,6 @@ main() {
       cmd_update "${skipped[@]}"
       ;;
     theme) apply_look ;;
-    prompt) apply_prompt "$PROMPT" ;;
   esac
 }
 

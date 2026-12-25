@@ -108,7 +108,9 @@ page_choose() { # step title current preview-function option...
   while true; do
     draw "$(
       header "$step" "$title"
-      for i in "${!options[@]}"; do
+      local first=0
+      ((cur < 12)) || first=$((cur - 11))
+      for ((i = first; i < n && i < first + 12; i++)); do
         if ((i == cur)); then
           printf '  %s❯ %s%s\n' "$C_SEL" "${options[i]}" "$C_OFF"
         else
@@ -204,26 +206,101 @@ about_main() {
   esac
 }
 
-prompt_page() {
-  local names
-  mapfile -t names < <(prompt_names)
-  page_choose "Prompt" "Starship prompt (now: $(current_prompt))" "" prompt_preview "${names[@]}" || return 1
-  PROMPT=$PICK
+about_main() {
+  case $1 in
+    Modules*) printf '  %sChoose what this device has. Installed: %s%s\n' "$C_DIM" "$(saved_modules | tr '\n' ' ')" "$C_OFF" ;;
+    Update*) printf '  %sPull this repo, upgrade packages and refresh your modules.%s\n' "$C_DIM" "$C_OFF" ;;
+    Config*) printf '  %sSettings for each module, on this device.%s\n' "$C_DIM" "$C_OFF" ;;
+  esac
 }
 
-# Sets ACTION to install, update, theme or prompt
+# Sample shown under the highlighted value of a setting
+about_value() {
+  case $PAGE_SETTING in
+    kitty.theme) preview "$1" ;;
+    zsh.prompt) prompt_preview "$1" ;;
+  esac
+}
+
+config_setting() { # module key label
+  local id=$1 key=$2 label=$3 now values
+  now=$("get_$id" "$key")
+  mapfile -t values < <("choices_$id" "$key")
+  PAGE_SETTING="$id.$key"
+  page_choose "Config › $id" "$label (now: $now)" "$now" about_value "${values[@]}" || return 0
+  # Outside the menu screen: a font install may ask for the sudo password
+  close_screen
+  if ! ("set_$id" "$key" "$PICK"); then
+    printf '\nPress enter to go back.'
+    read -r
+  fi
+  open_screen
+}
+
+config_module() { # module
+  local id=$1 entries keys labels key label entry file i
+  while true; do
+    entries=() keys=() labels=()
+    if declare -F "settings_$id" >/dev/null; then
+      while IFS='|' read -r key label; do
+        keys+=("$key") labels+=("$label")
+        entries+=("$(printf '%-32s %s' "$label" "$("get_$id" "$key")")")
+      done < <("settings_$id")
+    fi
+    if declare -F "files_$id" >/dev/null; then
+      while read -r file; do
+        entries+=("Edit ${file##*/}")
+      done < <("files_$id")
+    fi
+    ((${#entries[@]})) || entries=("Nothing to configure")
+    page_choose "Config" "$id" "" "" "${entries[@]}" "Back" || return 0
+    entry=$PICK
+    case $entry in
+      Back | "Nothing to configure") return 0 ;;
+      "Edit "*)
+        while read -r file; do
+          [[ ${file##*/} == "${entry#Edit }" ]] || continue
+          close_screen
+          run ${EDITOR:-nvim} "$file"
+          open_screen
+        done < <("files_$id")
+        ;;
+      *)
+        for i in "${!keys[@]}"; do
+          [[ $entry == "$(printf '%-32s' "${labels[i]}") "* ]] || continue
+          config_setting "$id" "${keys[i]}" "${labels[i]}"
+        done
+        ;;
+    esac
+  done
+}
+
+config_menu() {
+  local id entries saved
+  while true; do
+    saved=" $(saved_modules | tr '\n' ' ') "
+    entries=()
+    for id in "${IDS[@]}"; do
+      if [[ $saved == *" $id "* ]]; then entries+=("$id"); else entries+=("$id (not set up)"); fi
+    done
+    page_choose "Config" "Pick a module" "" "" "${entries[@]}" "Back" || return 0
+    case $PICK in
+      Back) return 0 ;;
+      *"(not set up)") ;;
+      *) config_module "$PICK" ;;
+    esac
+  done
+}
+
+# Sets ACTION to install or update; Config changes things right away
 main_menu() {
   open_screen
   while true; do
-    page_choose "Menu" "What now?" "" about_main "Modules" "Update" "Theme" "Prompt" "Quit" || continue
+    page_choose "Menu" "What now?" "" about_main "Modules" "Update" "Config" "Quit" || continue
     case $PICK in
       Modules) if install_pages; then ACTION=install; break; fi ;;
       Update) ACTION=update; break ;;
-      Theme)
-        THEME=keep FONT=keep SIZE=keep OPACITY=keep
-        if look_pages; then ACTION=theme; break; fi
-        ;;
-      Prompt) if prompt_page; then ACTION=prompt; break; fi ;;
+      Config) config_menu ;;
       Quit) exit 0 ;;
     esac
   done

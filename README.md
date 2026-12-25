@@ -6,7 +6,7 @@ kitty, tmux, lazygit and starship.
 ## Use
 
 ```sh
-./maginthemer        # menu: Modules, Update, Theme, Prompt
+./maginthemer        # menu: Modules, Update, Config
 ```
 
 The first install also links `maginthemer` into `~/.local/bin`.
@@ -17,6 +17,7 @@ The first install also links `maginthemer` into `~/.local/bin`.
 | `maginthemer update` | pull the repo, upgrade packages, refresh saved modules |
 | `maginthemer theme [NAME]` | change kitty theme, `--font`, `--size`, `--opacity` |
 | `maginthemer prompt [NAME]` | starship preset, `shared` or `edit` |
+| `maginthemer config [MODULE [KEY VALUE]]` | settings per module, or edit its files |
 | `maginthemer status` | saved modules, prompt and look |
 
 Add `--dry-run` to see what would happen, `--skip tmux,kde` to leave modules
@@ -28,21 +29,23 @@ stops updating it; nothing is uninstalled. Existing files are renamed to
 
 ## Themes
 
-Kitty choices go to `kitty/.config/kitty/local.conf` and prompt presets to
-`~/.config/starship.local.toml`, so each device can look different.
+Settings are per device: `~/.config/maginthemer/`, plus kitty's `local.conf` and
+`~/.config/starship.local.toml`.
 
 The `yami-*` themes use the palettes of [YAMI](https://github.com/Trendorin/yami)
 and work without it. `yami-live` appears when YAMI is installed. Add your own
-theme by dropping a `.conf` file in `kitty/.config/kitty/themes/`.
+theme by dropping a `.conf` file in `modules/kitty/files/themes/`.
 
-## Neovim
+## Notifications
 
-Notifications are off by default (errors still show). `<leader>un` toggles them.
+Off by default: Neovim (errors still show), long commands in the prompt, and
+kitty. Turn each on in `maginthemer config`.
 
 ## Layout
 
 ```
-maginthemer   the command
-lib/          common, look, prompt, modules, ui
-kitty/ nvim/ zsh/ starship/ tmux/ lazygit/   the configs
+maginthemer              the command
+lib/                     common helpers and the menu
+modules/<name>/module.sh install and settings for one module
+modules/<name>/files/    its config files
 ```

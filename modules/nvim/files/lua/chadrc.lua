@@ -24,4 +24,6 @@ M.ui = {
   },
 }
 
+M.base46.theme = require("mt").theme or M.base46.theme
+
 return M

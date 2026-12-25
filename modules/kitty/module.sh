@@ -1,10 +1,12 @@
-# Kitty themes, fonts and per-device choices.
+# Kitty: themes, fonts and per-device choices.
 # shellcheck shell=bash
+DESC[kitty]="Kitty terminal and its config"
+DEFAULT[kitty]=1
 
 # ─── Kitty look ──────────────────────────────────────────────────────────────
-KITTY_DIR="$ROOT_DIR/kitty/.config/kitty"
+KITTY_DIR="$ROOT_DIR/modules/kitty/files"
 # Choices; "keep" leaves whatever is configured now
-THEME=keep FONT=keep SIZE=keep OPACITY=keep
+THEME=keep FONT=keep SIZE=keep OPACITY=keep CURSOR=keep NOTIFY=keep
 
 # name -> "family|package|source" (aur packages need yay)
 FONTS=(jetbrains cascadia fantasque terminus monocraft)
@@ -18,7 +20,7 @@ declare -A FONT_INFO=(
 
 # What local.conf says now, as short names
 current_look() {
-  CUR_THEME=catppuccin-mocha CUR_FONT=jetbrains CUR_SIZE=12.0 CUR_OPACITY=1.0
+  CUR_THEME=catppuccin-mocha CUR_FONT=jetbrains CUR_SIZE=12.0 CUR_OPACITY=1.0 CUR_CURSOR=block CUR_NOTIFY=off
   local file="$KITTY_DIR/local.conf" line name
   [[ -f $file ]] || return 0
   while IFS= read -r line; do
@@ -32,6 +34,9 @@ current_look() {
         ;;
       "font_size "*) CUR_SIZE=${line#font_size } ;;
       "background_opacity "*) CUR_OPACITY=${line#background_opacity } ;;
+      "cursor_shape "*) CUR_CURSOR=${line#cursor_shape } ;;
+      "notify_on_cmd_finish never") CUR_NOTIFY=off ;;
+      "notify_on_cmd_finish "*) CUR_NOTIFY=on ;;
     esac
   done <"$file"
 }
@@ -72,8 +77,8 @@ theme_names() {
 
 # Choices are stored in local.conf, which git ignores: each device has its own
 write_look() {
-  [[ "$THEME$FONT$SIZE$OPACITY" != keepkeepkeepkeep ]] || return 0
-  local file="$KITTY_DIR/local.conf" line theme="" font="" size="" opacity="" other=()
+  [[ "$THEME$FONT$SIZE$OPACITY$CURSOR$NOTIFY" != keepkeepkeepkeepkeepkeep ]] || return 0
+  local file="$KITTY_DIR/local.conf" line theme="" font="" size="" opacity="" cursor="" notify="" other=()
   if [[ -f $file ]]; then
     while IFS= read -r line; do
       case $line in
@@ -81,6 +86,8 @@ write_look() {
         "font_family "*) font=$line ;;
         "font_size "*) size=$line ;;
         "background_opacity "*) opacity=$line ;;
+        "cursor_shape "*) cursor=$line ;;
+        "notify_on_cmd_finish "*) notify=$line ;;
         "# Written by"*) ;;
         *) other+=("$line") ;;
       esac
@@ -94,8 +101,13 @@ write_look() {
   if [[ $FONT != keep ]]; then font="font_family family=\"${FONT_INFO[$FONT]%%|*}\""; fi
   if [[ $SIZE != keep ]]; then size="font_size $SIZE"; fi
   if [[ $OPACITY != keep ]]; then opacity="background_opacity $OPACITY"; fi
+  if [[ $CURSOR != keep ]]; then cursor="cursor_shape $CURSOR"; fi
+  case $NOTIFY in
+    on) notify="notify_on_cmd_finish unfocused 30.0" ;;
+    off) notify="notify_on_cmd_finish never" ;;
+  esac
   local out=("# Written by maginthemer; this device only")
-  for line in "$theme" "$font" "$size" "$opacity" "${other[@]}"; do
+  for line in "$theme" "$font" "$size" "$opacity" "$cursor" "$notify" "${other[@]}"; do
     [[ -z $line ]] || out+=("$line")
   done
   if ((DRY_RUN)); then
@@ -119,4 +131,57 @@ install_font() {
   else
     die "$family comes from the AUR: tick the yay module too."
   fi
+}
+
+detect_kitty() { [[ $HOME/.config/kitty -ef $KITTY_DIR ]]; }
+
+do_kitty() {
+  pkg kitty ttf-jetbrains-mono-nerd
+  install_font
+  local old="$HOME/.config/kitty.bak-$STAMP" f
+  link modules/kitty/files "$HOME/.config/kitty"
+  # Files YAMI generated in the old folder move along with the new one
+  for f in "$old"/yami*.conf; do
+    [[ ! -f $f ]] || run cp -n "$f" "$KITTY_DIR/"
+  done
+  write_look
+  if [[ $THEME == yami-live && ! -f $KITTY_DIR/yami.conf ]]; then
+    warn "Run 'yami recolor' so YAMI writes its kitty files."
+  fi
+  reload_kitty
+}
+
+files_kitty() { echo "$KITTY_DIR/kitty.conf"; }
+
+settings_kitty() {
+  echo "theme|Colour theme"
+  echo "font|Font"
+  echo "size|Font size"
+  echo "opacity|Background opacity"
+  echo "cursor|Cursor shape"
+  echo "notify|Notify when a command finishes"
+}
+
+choices_kitty() {
+  case $1 in
+    theme) theme_names ;;
+    font) printf '%s\n' "${FONTS[@]}" ;;
+    size) printf '%s\n' 10 11 12 13 14 16 ;;
+    opacity) printf '%s\n' 1.0 0.95 0.9 0.84 0.75 ;;
+    cursor) printf '%s\n' block beam underline ;;
+    notify) printf '%s\n' off on ;;
+  esac
+}
+
+get_kitty() {
+  current_look
+  local var="CUR_${1^^}"
+  echo "${!var}"
+}
+
+set_kitty() {
+  THEME=keep FONT=keep SIZE=keep OPACITY=keep CURSOR=keep NOTIFY=keep
+  printf -v "${1^^}" '%s' "$2"
+  check_look
+  apply_look
 }

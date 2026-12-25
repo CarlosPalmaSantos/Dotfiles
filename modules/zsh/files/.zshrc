@@ -12,10 +12,13 @@ ZSH_THEME="" # prompt comes from starship (see bottom)
 # print "plugin not found" on startup. Order matters: syntax-highlighting last.
 _zsh_custom="${ZSH_CUSTOM:-$ZSH/custom}"
 plugins=(git sudo archlinux)
-for _p in fzf-tab zsh-autosuggestions zsh-syntax-highlighting; do
-  [[ -d "$_zsh_custom/plugins/$_p" ]] && plugins+=($_p)
+# Per-device switches from "maginthemer config zsh" (all on when unset)
+MT_AUTOSUGGESTIONS=1 MT_HIGHLIGHTING=1 MT_FZFTAB=1 MT_EZA=1 MT_BAT=1
+[[ -r $HOME/.config/maginthemer/zsh.zsh ]] && source $HOME/.config/maginthemer/zsh.zsh
+for _p _on in fzf-tab $MT_FZFTAB zsh-autosuggestions $MT_AUTOSUGGESTIONS zsh-syntax-highlighting $MT_HIGHLIGHTING; do
+  (( _on )) && [[ -d "$_zsh_custom/plugins/$_p" ]] && plugins+=($_p)
 done
-unset _p _zsh_custom
+unset _p _on _zsh_custom
 
 zstyle ':fzf-tab:*' fzf-flags --height=50% --layout=reverse --border
 zstyle ':fzf-tab:complete:cd:*' fzf-preview 'ls -1 --color=always $realpath'
@@ -23,8 +26,8 @@ zstyle ':fzf-tab:complete:cd:*' fzf-preview 'ls -1 --color=always $realpath'
 source $ZSH/oh-my-zsh.sh
 
 # ── Environment ──────────────────────────────────────────────────────────────
-export EDITOR=nvim
-export VISUAL=nvim
+export EDITOR=${EDITOR:-nvim}
+export VISUAL=${VISUAL:-nvim}
 export BIZHAWK_DIR=/usr/bin/bizhawk
 
 # PATH (typeset -U keeps it free of duplicates).
@@ -58,13 +61,13 @@ fi
 
 # ── Aliases ──────────────────────────────────────────────────────────────────
 alias v=nvim
-if (( $+commands[eza] )); then
+if (( MT_EZA && $+commands[eza] )); then
   alias ls='eza --icons --group-directories-first'
   alias ll='eza -l --icons --group-directories-first --git'
   alias la='eza -la --icons --group-directories-first --git'
   alias lt='eza --tree --level=2 --icons'
 fi
-(( $+commands[bat] )) && alias cat='bat --paging=never'
+(( MT_BAT && $+commands[bat] )) && alias cat='bat --paging=never'
 alias zshrc='$EDITOR $ZDOTDIR/.zshrc'
 
 # ── Prompt ───────────────────────────────────────────────────────────────────

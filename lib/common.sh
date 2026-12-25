@@ -1,27 +1,54 @@
-# Shared settings, helpers and the saved module list.
+# Modules, settings, helpers and the saved module list.
 # shellcheck shell=bash
 
-# ─── Components ──────────────────────────────────────────────────────────────
-IDS=(yay zsh node nvim kitty tmux lazygit bun kde)
-declare -A DESC=(
-  [zsh]="Zsh, Oh My Zsh, plugins, starship, fzf, eza, bat"
-  [node]="nvm and Node LTS"
-  [nvim]="Neovim and its config"
-  [kitty]="Kitty terminal and its config"
-  [tmux]="tmux, its plugin manager and config"
-  [lazygit]="lazygit and its config"
-  [bun]="Bun runtime"
-  [yay]="yay AUR helper"
-  [kde]="KDE: kitty as default terminal, Ctrl+Alt+T"
-)
-# DEFAULT is the --all set; ON is what is ticked right now
-declare -A ON=([zsh]=1 [node]=1 [nvim]=1 [kitty]=1 [tmux]=1 [lazygit]=1 [bun]=0 [yay]=0 [kde]=0)
-# The KDE entry only exists on machines that have KDE Plasma
-if command -v plasmashell >/dev/null 2>&1 && command -v kwriteconfig6 >/dev/null 2>&1; then
-  ON[kde]=1
-else
-  unset 'IDS[-1]' # kde is last in the list
-fi
+# ─── Modules ─────────────────────────────────────────────────────────────────
+# Each modules/<id>/module.sh sets DESC and DEFAULT and defines do_<id> and
+# detect_<id>; settings_, choices_, get_, set_ and files_ are optional.
+IDS=(yay zsh node nvim kitty tmux lazygit bun kde) # yay first: others may use it
+declare -A DESC=() DEFAULT=() ON=()
+
+load_modules() {
+  local id
+  for id in "${IDS[@]}"; do
+    source "$ROOT_DIR/modules/$id/module.sh"
+    ON[$id]=${DEFAULT[$id]}
+  done
+  # The KDE entry only exists on machines that have KDE Plasma
+  if ! command -v plasmashell >/dev/null 2>&1 || ! command -v kwriteconfig6 >/dev/null 2>&1; then
+    unset 'IDS[-1]' # kde is last in the list
+    ON[kde]=0
+  fi
+}
+
+# ─── Per-device settings ─────────────────────────────────────────────────────
+CONF_DIR="$HOME/.config/maginthemer"
+
+conf_get() { # module key default
+  local value=""
+  [[ ! -f $CONF_DIR/$1.settings ]] || value=$(sed -n "s/^$2=//p" "$CONF_DIR/$1.settings")
+  echo "${value:-$3}"
+}
+
+# A dry run only says what it would save
+conf_set() { # module key value
+  local file="$CONF_DIR/$1.settings" rest=""
+  if ((DRY_RUN)); then
+    info "would set $1 $2 = $3"
+    return 0
+  fi
+  mkdir -p "$CONF_DIR"
+  [[ ! -f $file ]] || rest=$(grep -v "^$2=" "$file" || true)
+  printf '%s\n' ${rest:+"$rest"} "$2=$3" >"$file"
+}
+
+write_file() { # path content
+  if ((DRY_RUN)); then
+    info "would write $1"
+  else
+    mkdir -p "$(dirname "$1")"
+    printf '%s\n' "$2" >"$1"
+  fi
+}
 
 # ─── Helpers ─────────────────────────────────────────────────────────────────
 info() { printf '\e[34m>> %s\e[0m\n' "$*"; }
@@ -80,16 +107,7 @@ STATE_FILE="${XDG_STATE_HOME:-$HOME/.local/state}/maginthemer/modules"
 detect_modules() {
   local id
   for id in "${IDS[@]}"; do
-    case $id in
-      zsh) [[ $HOME/.config/zsh/.zshrc -ef $ROOT_DIR/zsh/.config/zsh/.zshrc ]] ;;
-      nvim) [[ $HOME/.config/nvim -ef $ROOT_DIR/nvim/.config/nvim ]] ;;
-      kitty) [[ $HOME/.config/kitty -ef $KITTY_DIR ]] ;;
-      tmux) [[ $HOME/.config/tmux/tmux.conf -ef $ROOT_DIR/tmux/tmux.conf ]] ;;
-      lazygit) [[ $HOME/.config/lazygit/config.yml -ef $ROOT_DIR/lazygit/config.yml ]] ;;
-      node) [[ -r /usr/share/nvm/init-nvm.sh ]] ;;
-      bun | yay) command -v "$id" >/dev/null 2>&1 ;;
-      *) false ;;
-    esac && echo "$id"
+    if "detect_$id"; then echo "$id"; fi
   done
   return 0
 }
@@ -102,4 +120,42 @@ save_modules() { # id...
   ((!DRY_RUN)) || return 0
   mkdir -p "$(dirname "$STATE_FILE")"
   if (($#)); then printf '%s\n' "$@" | sort -u >"$STATE_FILE"; else : >"$STATE_FILE"; fi
+}
+
+# ─── Old layout ──────────────────────────────────────────────────────────────
+# Repoint links made before the configs moved into modules/
+migrate_one() { # home-path old-repo-path new-repo-path
+  local dest=$1 old="$ROOT_DIR/$2" new="$ROOT_DIR/$3" f
+  [[ -L $dest && $(readlink -m "$dest") == "$old" ]] || return 0
+  info "Moving $dest to the new layout"
+  run rm "$dest"
+  run ln -s "$new" "$dest"
+  # Untracked files (local.conf, lazy-lock.json...) stay behind after a pull
+  if [[ -d $old && -d $new ]]; then
+    for f in "$old"/* "$old"/.[!.]*; do
+      [[ ! -e $f ]] || run mv -n "$f" "$new/"
+    done
+  fi
+}
+
+migrate_layout() {
+  # A whole ~/.config/zsh link (from stow) becomes a real folder
+  local zdir="$HOME/.config/zsh" old="$ROOT_DIR/zsh/.config/zsh" f
+  if [[ -L $zdir && $(readlink -m "$zdir") == "$old" ]]; then
+    info "Turning $zdir into a real folder"
+    run rm "$zdir"
+    run mkdir -p "$zdir"
+    for f in "$old"/* "$old"/.[!.]*; do
+      [[ ! -e $f ]] || run mv -n "$f" "$zdir/"
+    done
+    for f in .zshrc .zprofile; do run ln -sfn "$ROOT_DIR/modules/zsh/files/$f" "$zdir/$f"; done
+  fi
+  migrate_one "$HOME/.config/nvim" nvim/.config/nvim modules/nvim/files
+  migrate_one "$HOME/.config/kitty" kitty/.config/kitty modules/kitty/files
+  migrate_one "$HOME/.zshenv" zsh/.config/zsh/.zshenv modules/zsh/files/.zshenv
+  migrate_one "$zdir/.zshrc" zsh/.config/zsh/.zshrc modules/zsh/files/.zshrc
+  migrate_one "$zdir/.zprofile" zsh/.config/zsh/.zprofile modules/zsh/files/.zprofile
+  migrate_one "$HOME/.config/starship.toml" starship/.config/starship.toml modules/zsh/files/starship.toml
+  migrate_one "$HOME/.config/tmux/tmux.conf" tmux/tmux.conf modules/tmux/files/tmux.conf
+  migrate_one "$HOME/.config/lazygit/config.yml" lazygit/config.yml modules/lazygit/files/config.yml
 }
