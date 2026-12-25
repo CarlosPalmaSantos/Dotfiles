@@ -1,0 +1,233 @@
+#!/usr/bin/env bash
+# MaginThemer: install, update and theme these dotfiles (Arch-based systems).
+#
+#   maginthemer                     menu
+#   maginthemer install             menu, or with --all / --only zsh,nvim
+#   maginthemer update              pull the repo, upgrade, refresh saved modules
+#   maginthemer theme               menu, or theme NAME [--font F --size N --opacity O]
+#   maginthemer prompt              menu, or prompt PRESET | shared | edit
+#   maginthemer status              saved modules, look and prompt
+#
+#   --dry-run     print what would be done, change nothing
+#   --skip a,b    leave modules out
+#   --no-pull     update without pulling the repo
+#   --list        theme, font and prompt names
+set -euo pipefail
+
+# readlink: this is also run through the link in ~/.local/bin
+ROOT_DIR="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
+STAMP="$(date +%Y%m%d-%H%M%S)"
+SYNC_FLAG="${TMPDIR:-/tmp}/maginthemer-synced.$$"
+DRY_RUN=0
+UPDATING=0
+
+for lib in common look prompt modules ui; do
+  source "$ROOT_DIR/lib/$lib.sh"
+done
+
+usage() { sed -n '2,/^set /s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"; }
+
+# Run do_<id> for every ticked module; fills DONE and FAILED
+run_modules() {
+  local id rc
+  DONE=() FAILED=()
+  for id in "${IDS[@]}"; do
+    ((ON[$id])) || continue
+    info "── $id ──"
+    # A subshell keeps one failing module from stopping the rest
+    set +e
+    (
+      set -e
+      "do_$id"
+    )
+    rc=$?
+    set -e
+    if ((rc == 0)); then DONE+=("$id"); else FAILED+=("$id"); fi
+  done
+  rm -f "$SYNC_FLAG"
+}
+
+report() {
+  echo
+  ((${#DONE[@]} == 0)) || info "Done: ${DONE[*]}"
+  # Make "maginthemer" work from anywhere
+  if [[ ! $HOME/.local/bin/maginthemer -ef $ROOT_DIR/maginthemer ]]; then
+    link maginthemer "$HOME/.local/bin/maginthemer"
+  fi
+  ((${#FAILED[@]} == 0)) || die "Failed: ${FAILED[*]}"
+}
+
+cmd_install() { # "replace" from the menu, "add" from the command line
+  local mode=$1 id saved keep=()
+  saved=" $(saved_modules | tr '\n' ' ') "
+  run_modules
+  keep=("${DONE[@]}")
+  for id in "${IDS[@]}"; do
+    [[ $saved == *" $id "* ]] || continue
+    # --only and --all add to the list; a failed module stays for the next update
+    if [[ $mode == add ]] || ((ON[$id])); then keep+=("$id"); fi
+  done
+  save_modules "${keep[@]}"
+  if ((${#DONE[@]} + ${#FAILED[@]} == 0)); then
+    warn "Nothing selected."
+    return 0
+  fi
+  report
+}
+
+# Pull first, then start again so the new version of this script does the work
+pull_repo() {
+  if ! git -C "$ROOT_DIR" rev-parse '@{upstream}' >/dev/null 2>&1; then
+    warn "No upstream branch: not pulling."
+  elif [[ -n "$(git -C "$ROOT_DIR" status --porcelain --untracked-files=no)" ]]; then
+    warn "The repo has uncommitted changes: not pulling."
+  elif ((DRY_RUN)); then
+    run git -C "$ROOT_DIR" pull --ff-only
+  else
+    info "Pulling the repo"
+    if git -C "$ROOT_DIR" pull --ff-only; then
+      exec "$ROOT_DIR/maginthemer" update --no-pull "$@"
+    fi
+    warn "Pull failed: updating with the current version."
+  fi
+}
+
+cmd_update() { # skipped-ids...
+  local saved id
+  saved=" $(saved_modules | tr '\n' ' ') "
+  [[ -n ${saved// /} ]] || die "No modules yet: run 'maginthemer install' first."
+  for id in "${IDS[@]}"; do
+    ON[$id]=0
+    # KDE shortcuts are a one-time setup, not something to update
+    [[ $saved != *" $id "* || $id == kde || " $* " == *" $id "* ]] || ON[$id]=1
+  done
+  UPDATING=1
+  info "Upgrading system packages"
+  run sudo pacman -Syu --noconfirm
+  : >"$SYNC_FLAG"
+  run_modules
+  report
+}
+
+cmd_status() {
+  current_look
+  echo "modules: $(saved_modules | tr '\n' ' ')"
+  echo "prompt:  $(current_prompt)"
+  echo "kitty:   theme=$CUR_THEME font=$CUR_FONT size=$CUR_SIZE opacity=$CUR_OPACITY"
+}
+
+main() {
+  local ACTION="" PROMPT="" interactive=1 pull=1 id other skipped=() wanted unwanted var
+  while (($#)); do
+    case $1 in
+      install | update | status) ACTION=$1 ;;
+      theme)
+        ACTION=theme
+        if [[ -n ${2:-} && $2 != --* ]]; then THEME=$2; shift; fi
+        ;;
+      prompt)
+        ACTION=prompt
+        if [[ -n ${2:-} && $2 != --* ]]; then PROMPT=$2; shift; fi
+        ;;
+      --all)
+        interactive=0
+        ;;
+      --only)
+        [[ -n ${2:-} ]] || die "--only needs a list, e.g. --only zsh,nvim"
+        interactive=0
+        for id in "${IDS[@]}"; do ON[$id]=0; done
+        IFS=, read -ra wanted <<<"$2"
+        for id in "${wanted[@]}"; do
+          [[ " ${IDS[*]} " == *" $id "* ]] || die "Unknown module: $id (available: ${IDS[*]})"
+          ON[$id]=1
+        done
+        shift
+        ;;
+      --skip)
+        [[ -n ${2:-} ]] || die "--skip needs a list, e.g. --skip kde,tmux"
+        IFS=, read -ra unwanted <<<"$2"
+        skipped+=("${unwanted[@]}")
+        shift
+        ;;
+      --theme | --font | --size | --opacity)
+        [[ -n ${2:-} ]] || die "$1 needs a value"
+        var=${1#--}
+        printf -v "${var^^}" '%s' "$2"
+        shift
+        ;;
+      --dry-run) DRY_RUN=1 ;;
+      --no-pull) pull=0 ;;
+      --list)
+        echo "themes: $(theme_names | tr '\n' ' ')"
+        echo "fonts:  ${FONTS[*]}"
+        echo "prompt: $(prompt_names | tr '\n' ' ')"
+        return 0
+        ;;
+      -h | --help) usage; return 0 ;;
+      *) die "Unknown option: $1 (see --help)" ;;
+    esac
+    shift
+  done
+
+  # --all / --only mean install when no command was given
+  if [[ -z $ACTION ]] && ((!interactive)); then ACTION=install; fi
+  if [[ $ACTION == status ]]; then cmd_status; return 0; fi
+  check_look
+  ((EUID != 0)) || die "Run as your own user, not root."
+  command -v pacman >/dev/null 2>&1 || die "MaginThemer needs pacman (Arch-based systems)."
+
+  # Skipping something this machine does not offer (kde) is fine
+  for id in "${skipped[@]}"; do
+    [[ " ${IDS[*]} kde " == *" $id "* ]] || die "Unknown module: $id"
+    ON[$id]=0
+  done
+
+  local mode=add
+  if [[ -z $ACTION ]] || { ((interactive)) && [[ $ACTION == install ]]; } ||
+    [[ $ACTION == theme && "$THEME$FONT$SIZE$OPACITY" == keepkeepkeepkeep ]] ||
+    [[ $ACTION == prompt && -z $PROMPT ]]; then
+    [[ -t 0 && -t 1 ]] || die "No terminal for the menu: see --help."
+    # Skipped modules are not offered
+    for other in "${skipped[@]}"; do
+      local kept=()
+      for id in "${IDS[@]}"; do [[ $id == "$other" ]] || kept+=("$id"); done
+      IDS=("${kept[@]}")
+    done
+    case $ACTION in
+      "") main_menu ;;
+      install)
+        open_screen
+        install_pages || exit 0
+        close_screen
+        ;;
+      theme)
+        open_screen
+        look_pages || exit 0
+        close_screen
+        ;;
+      prompt)
+        open_screen
+        prompt_page || exit 0
+        close_screen
+        ;;
+    esac
+    ACTION=${ACTION:-install}
+    mode=replace
+  fi
+
+  rm -f "$SYNC_FLAG"
+  case $ACTION in
+    install) cmd_install "$mode" ;;
+    update)
+      local again=()
+      ((!DRY_RUN)) || again+=(--dry-run)
+      for id in "${skipped[@]}"; do again+=(--skip "$id"); done
+      ((!pull)) || pull_repo "${again[@]}"
+      cmd_update "${skipped[@]}"
+      ;;
+    theme) apply_look ;;
+    prompt) apply_prompt "$PROMPT" ;;
+  esac
+}
+
+main "$@"

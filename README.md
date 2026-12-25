@@ -1,43 +1,48 @@
-# Dotfiles
+# MaginThemer
 
-These are my configurations for common tools I use in Linux.
+Install, update and theme my Linux dotfiles (Arch-based systems): zsh, nvim,
+kitty, tmux, lazygit and starship.
 
-## Supported Tools
-
-- kitty
-- lazygit
-- nvim
-- tmux
-- zsh
-- starship
-
-## Install
-
-For Arch-based systems:
+## Use
 
 ```sh
-./install.sh            # menu, nothing ticked: pick what you want
-./install.sh --dry-run  # show what it would do, change nothing
-./install.sh --only zsh,nvim
-./install.sh --all --skip tmux,kde
-./install.sh --all
+./maginthemer        # menu: Modules, Update, Theme, Prompt
 ```
 
-The KDE option only appears on machines with
-KDE Plasma. Existing files are renamed to `*.bak-<date>` before a link replaces them.
+The first install also links `maginthemer` into `~/.local/bin`.
 
-## Kitty themes
+| Command | What it does |
+|---|---|
+| `maginthemer install` | pick modules (or `--all`, `--only zsh,nvim`) |
+| `maginthemer update` | pull the repo, upgrade packages, refresh saved modules |
+| `maginthemer theme [NAME]` | change kitty theme, `--font`, `--size`, `--opacity` |
+| `maginthemer prompt [NAME]` | starship preset, `shared` or `edit` |
+| `maginthemer status` | saved modules, prompt and look |
 
-The menu asks for theme, font, size and opacity when `kitty` is ticked. The
-choice goes to `kitty/.config/kitty/local.conf`, which git ignores, so each
-device can look different. Without the menu:
+Add `--dry-run` to see what would happen, `--skip tmux,kde` to leave modules
+out, and `--list` for theme, font and prompt names.
 
-```sh
-./install.sh --only kitty --theme yami-blood --font monocraft
-./install.sh --list
-```
+Modules are remembered per device in `~/.local/state/maginthemer`. Unticking one
+stops updating it; nothing is uninstalled. Existing files are renamed to
+`*.bak-<date>` before a link replaces them.
+
+## Themes
+
+Kitty choices go to `kitty/.config/kitty/local.conf` and prompt presets to
+`~/.config/starship.local.toml`, so each device can look different.
 
 The `yami-*` themes use the palettes of [YAMI](https://github.com/Trendorin/yami)
-and work without it. `yami-live` appears when YAMI is installed and follows its
-current palette. Add your own theme by dropping a `.conf` file in
-`kitty/.config/kitty/themes/`.
+and work without it. `yami-live` appears when YAMI is installed. Add your own
+theme by dropping a `.conf` file in `kitty/.config/kitty/themes/`.
+
+## Neovim
+
+Notifications are off by default (errors still show). `<leader>un` toggles them.
+
+## Layout
+
+```
+maginthemer   the command
+lib/          common, look, prompt, modules, ui
+kitty/ nvim/ zsh/ starship/ tmux/ lazygit/   the configs
+```

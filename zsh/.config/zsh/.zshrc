@@ -1,5 +1,5 @@
 # ── Oh My Zsh ────────────────────────────────────────────────────────────────
-# Prefer the copy next to this file, fall back to the one install.sh creates.
+# Prefer the copy next to this file, fall back to the one maginthemer creates.
 if [[ -d "$ZDOTDIR/ohmyzsh" ]]; then
   export ZSH="$ZDOTDIR/ohmyzsh"
 else
@@ -68,6 +68,12 @@ fi
 alias zshrc='$EDITOR $ZDOTDIR/.zshrc'
 
 # ── Prompt ───────────────────────────────────────────────────────────────────
+# A prompt chosen with "maginthemer prompt" for this device wins
+if [[ -r $HOME/.config/starship.local.toml ]]; then
+  export STARSHIP_CONFIG=$HOME/.config/starship.local.toml
+elif [[ $STARSHIP_CONFIG == */starship.local.toml ]]; then
+  unset STARSHIP_CONFIG
+fi
 (( $+commands[starship] )) && eval "$(starship init zsh)"
 
 # ── Machine-specific overrides (not tracked in git) ──────────────────────────
