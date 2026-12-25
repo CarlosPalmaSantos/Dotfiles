@@ -4,7 +4,13 @@ return {
     event = "VeryLazy",
     dependencies = { "MunifTanjim/nui.nvim", "rcarriga/nvim-notify" },
     opts = {
+      -- Notifications as small text in the bottom-right corner, not boxes.
+      -- Full history stays available with :Noice.
+      notify = { view = "mini" },
+      messages = { view = "mini", view_warn = "mini", view_error = "mini" },
       lsp = {
+        message = { view = "mini" },
+        progress = { enabled = false },
         signature = { enabled = false },
         hover = {
           enabled = true,
