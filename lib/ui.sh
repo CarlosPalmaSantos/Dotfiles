@@ -210,6 +210,7 @@ about_main() {
   case $1 in
     Modules*) printf '  %sChoose what this device has. Installed: %s%s\n' "$C_DIM" "$(saved_modules | tr '\n' ' ')" "$C_OFF" ;;
     Update*) printf '  %sPull this repo, upgrade packages and refresh your modules.%s\n' "$C_DIM" "$C_OFF" ;;
+    Reinstall*) printf '  %sReinstall packages, plugins and links from scratch.%s\n' "$C_DIM" "$C_OFF" ;;
     Config*) printf '  %sSettings for each module, on this device.%s\n' "$C_DIM" "$C_OFF" ;;
   esac
 }
@@ -292,14 +293,29 @@ config_menu() {
   done
 }
 
+reinstall_pages() {
+  local id saved
+  saved=" $(saved_modules | tr '\n' ' ') "
+  for id in "${IDS[@]}"; do
+    ON[$id]=0
+    [[ $saved != *" $id "* || $id == kde ]] || ON[$id]=1
+  done
+  while true; do
+    page_modules || return 1
+    page_choose "Reinstall" "Reinstall the ticked modules? Old copies are kept as *.bak" "No" "" "No" "Yes" || continue
+    [[ $PICK != Yes ]] || return 0
+  done
+}
+
 # Sets ACTION to install or update; Config changes things right away
 main_menu() {
   open_screen
   while true; do
-    page_choose "Menu" "What now?" "" about_main "Modules" "Update" "Config" "Quit" || continue
+    page_choose "Menu" "What now?" "" about_main "Modules" "Update" "Reinstall" "Config" "Quit" || continue
     case $PICK in
       Modules) if install_pages; then ACTION=install; break; fi ;;
       Update) ACTION=update; break ;;
+      Reinstall) if reinstall_pages; then ACTION=reinstall; break; fi ;;
       Config) config_menu ;;
       Quit) exit 0 ;;
     esac

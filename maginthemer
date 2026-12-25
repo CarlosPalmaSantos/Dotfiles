@@ -4,6 +4,7 @@
 #   maginthemer                     menu
 #   maginthemer install             menu, or with --all / --only zsh,nvim
 #   maginthemer update              pull the repo, upgrade, refresh saved modules
+#   maginthemer reinstall           reinstall saved modules (or --only a,b)
 #   maginthemer theme               menu, or theme NAME [--font F --size N --opacity O]
 #   maginthemer prompt              menu, or prompt PRESET | shared | edit
 #   maginthemer config              menu, or config MODULE [KEY VALUE]
@@ -21,6 +22,7 @@ STAMP="$(date +%Y%m%d-%H%M%S)"
 SYNC_FLAG="${TMPDIR:-/tmp}/maginthemer-synced.$$"
 DRY_RUN=0
 UPDATING=0
+REINSTALL=0
 
 for lib in common ui; do
   source "$ROOT_DIR/lib/$lib.sh"
@@ -52,8 +54,8 @@ run_modules() {
 report() {
   echo
   ((${#DONE[@]} == 0)) || info "Done: ${DONE[*]}"
-  # Make "maginthemer" work from anywhere
-  if [[ ! $HOME/.local/bin/maginthemer -ef $ROOT_DIR/maginthemer ]]; then
+  # Make "maginthemer" work from anywhere, unless the package already does
+  if [[ ! -x /usr/bin/maginthemer && ! $HOME/.local/bin/maginthemer -ef $ROOT_DIR/maginthemer ]]; then
     link maginthemer "$HOME/.local/bin/maginthemer"
   fi
   ((${#FAILED[@]} == 0)) || die "Failed: ${FAILED[*]}"
@@ -111,6 +113,21 @@ cmd_update() { # skipped-ids...
   report
 }
 
+cmd_reinstall() { # "yes" when the modules were already picked
+  local picked=$1 saved id
+  if [[ $picked != yes ]]; then
+    saved=" $(saved_modules | tr '\n' ' ') "
+    [[ -n ${saved// /} ]] || die "No modules yet: run 'maginthemer install' first."
+    for id in "${IDS[@]}"; do
+      ON[$id]=0
+      [[ $saved != *" $id "* || $id == kde || " ${*:2} " == *" $id "* ]] || ON[$id]=1
+    done
+  fi
+  REINSTALL=1
+  run_modules
+  report
+}
+
 cmd_status() {
   current_look
   echo "modules: $(saved_modules | tr '\n' ' ')"
@@ -141,7 +158,7 @@ main() {
   local ACTION="" PROMPT="" CONFIG=() interactive=1 pull=1 id other skipped=() wanted unwanted var
   while (($#)); do
     case $1 in
-      install | update | status) ACTION=$1 ;;
+      install | update | reinstall | status) ACTION=$1 ;;
       theme)
         ACTION=theme
         if [[ -n ${2:-} && $2 != --* ]]; then THEME=$2; shift; fi
@@ -211,7 +228,8 @@ main() {
   if [[ $ACTION == config ]]; then cmd_config "${CONFIG[@]}"; return; fi
   if [[ $ACTION == prompt ]]; then cmd_config zsh ${PROMPT:+prompt "$PROMPT"}; return; fi
 
-  local mode=add
+  local mode=add picked=no
+  ((interactive)) || picked=yes
   if [[ -z $ACTION ]] || { ((interactive)) && [[ $ACTION == install ]]; } ||
     [[ $ACTION == theme && "$THEME$FONT$SIZE$OPACITY" == keepkeepkeepkeep ]]; then
     need_terminal
@@ -236,6 +254,7 @@ main() {
     esac
     ACTION=${ACTION:-install}
     mode=replace
+    [[ $ACTION != reinstall ]] || picked=yes
   fi
 
   rm -f "$SYNC_FLAG"
@@ -248,6 +267,7 @@ main() {
       ((!pull)) || pull_repo "${again[@]}"
       cmd_update "${skipped[@]}"
       ;;
+    reinstall) cmd_reinstall "$picked" "${skipped[@]}" ;;
     theme) apply_look ;;
   esac
 }

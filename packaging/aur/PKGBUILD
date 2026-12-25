@@ -1,0 +1,26 @@
+pkgname=maginthemer
+pkgver=1.0
+pkgrel=1
+pkgdesc="Install, update and theme Magin's dotfiles"
+arch=('any')
+url="https://github.com/CarlosPalmaSantos/Dotfiles"
+license=('unknown')
+depends=('bash' 'git' 'sudo')
+makedepends=('git')
+# MAGINTHEMER_SRC lets CI build from its own checkout
+source=("$pkgname::git+${MAGINTHEMER_SRC:-$url.git}" 'maginthemer.sh')
+sha256sums=('SKIP' 'a1005dd26c3f093fd6ad70ec2ec317ee00e245dcd41815b582340d8bfd04c38d')
+
+# Every commit is a new version, so yay sees the update
+pkgver() {
+  cd "$pkgname"
+  printf '1.0.r%s.%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+package() {
+  local share="$pkgdir/usr/share/$pkgname"
+  install -d "$share"
+  git -C "$pkgname" archive HEAD maginthemer lib modules | tar -x -C "$share"
+  echo "$pkgver" >"$share/VERSION"
+  install -Dm755 maginthemer.sh "$pkgdir/usr/bin/maginthemer"
+}

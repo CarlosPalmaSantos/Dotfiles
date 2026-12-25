@@ -11,3 +11,7 @@ modules/kitty/files/yami*.conf
 /tmux/
 /kitty/
 /nvim/
+/packaging/aur/src/
+/packaging/aur/pkg/
+/packaging/aur/*.pkg.tar.*
+/packaging/aur/maginthemer/

@@ -66,16 +66,26 @@ pkg() {
   for p in "$@"; do
     pacman -Qq "$p" >/dev/null 2>&1 || missing+=("$p")
   done
+  local needed=(--needed)
+  if ((REINSTALL)); then
+    missing=("$@")
+    needed=()
+  fi
   ((${#missing[@]})) || return 0
   if [[ ! -e $SYNC_FLAG ]]; then
     run sudo pacman -Syu --noconfirm
     : >"$SYNC_FLAG" # a file, because each component runs in a subshell
   fi
-  run sudo pacman -S --needed --noconfirm "${missing[@]}"
+  run sudo pacman -S "${needed[@]}" --noconfirm "${missing[@]}"
 }
 
 clone() { # url destination
-  if [[ -d $2/.git ]] && ((UPDATING)); then
+  if [[ -d $2 ]] && ((REINSTALL)); then
+    # Set the old copy aside; your own files in oh-my-zsh/custom come back
+    run mv "$2" "$2.bak-$STAMP"
+    run git clone --depth=1 "$1" "$2"
+    if [[ -d $2.bak-$STAMP/custom ]]; then run cp -a "$2.bak-$STAMP/custom/." "$2/custom/"; fi
+  elif [[ -d $2/.git ]] && ((UPDATING)); then
     info "Updating $2"
     run git -C "$2" pull --ff-only --quiet
   elif [[ -d $2 ]]; then
@@ -88,7 +98,10 @@ clone() { # url destination
 # Symlink a repo file or folder into place, backing up whatever is there.
 link() { # path-in-repo destination
   local src="$ROOT_DIR/$1" dest="$2"
-  if [[ $dest -ef $src ]]; then
+  if [[ $dest -ef $src ]] && ((REINSTALL)) && [[ -L $dest ]]; then
+    run ln -sfn "$src" "$dest"
+    return 0
+  elif [[ $dest -ef $src ]]; then
     warn "Already linked: $dest"
     return 0
   fi

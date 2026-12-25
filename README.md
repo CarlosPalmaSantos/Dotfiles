@@ -6,7 +6,7 @@ kitty, tmux, lazygit and starship.
 ## Use
 
 ```sh
-./maginthemer        # menu: Modules, Update, Config
+./maginthemer        # menu: Modules, Update, Reinstall, Config
 ```
 
 The first install also links `maginthemer` into `~/.local/bin`.
@@ -15,6 +15,7 @@ The first install also links `maginthemer` into `~/.local/bin`.
 |---|---|
 | `maginthemer install` | pick modules (or `--all`, `--only zsh,nvim`) |
 | `maginthemer update` | pull the repo, upgrade packages, refresh saved modules |
+| `maginthemer reinstall` | reinstall packages, plugins and links of saved modules |
 | `maginthemer theme [NAME]` | change kitty theme, `--font`, `--size`, `--opacity` |
 | `maginthemer prompt [NAME]` | starship preset, `shared` or `edit` |
 | `maginthemer config [MODULE [KEY VALUE]]` | settings per module, or edit its files |
@@ -26,6 +27,23 @@ out, and `--list` for theme, font and prompt names.
 Modules are remembered per device in `~/.local/state/maginthemer`. Unticking one
 stops updating it; nothing is uninstalled. Existing files are renamed to
 `*.bak-<date>` before a link replaces them.
+
+## Install as a package
+
+Once per device, after a push to `main` has published the repository:
+
+```sh
+./packaging/add-repo.sh
+```
+
+It adds a `[maginthemer]` repository to `/etc/pacman.conf` and installs the
+package. From then on `yay -S maginthemer` (or `yay -Syu`) updates it; run
+`maginthemer` once afterwards to apply the new version. Each push to `main`
+builds a new version with GitHub Actions.
+
+The package runs from `~/dotfiles` when that checkout exists (and pulls it after
+a package update), otherwise from a copy in `~/.local/share/maginthemer`.
+`MAGINTHEMER_DIR` picks another checkout. The repository is unsigned.
 
 ## Themes
 

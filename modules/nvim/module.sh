@@ -8,8 +8,12 @@ detect_nvim() { [[ $HOME/.config/nvim -ef $ROOT_DIR/modules/nvim/files ]]; }
 do_nvim() {
   pkg git neovim ripgrep unzip base-devel
   link modules/nvim/files "$HOME/.config/nvim"
-  if ((UPDATING)); then
-    info "Updating Neovim plugins"
+  local plugins="$HOME/.local/share/nvim/lazy"
+  if ((REINSTALL)) && [[ -d $plugins ]]; then
+    run mv "$plugins" "$plugins.bak-$STAMP"
+  fi
+  if ((UPDATING || REINSTALL)); then
+    info "Installing and updating Neovim plugins"
     run nvim --headless "+Lazy! sync" +qa
   fi
 }

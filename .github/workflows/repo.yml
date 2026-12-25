@@ -1,0 +1,39 @@
+# Builds the package on every push to main and publishes it, with a pacman
+# database, as assets of the "repo" release.
+name: pacman repo
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - run: pacman -Syu --noconfirm git github-cli
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the version counts commits
+      - name: Build package and database
+        run: |
+          useradd -m builder
+          cp -r packaging/aur /tmp/build
+          chown -R builder /tmp/build
+          git config --system --add safe.directory '*'
+          su builder -c "cd /tmp/build && MAGINTHEMER_SRC=file://$GITHUB_WORKSPACE makepkg -f"
+          mkdir /tmp/repo
+          cp /tmp/build/*.pkg.tar.zst /tmp/repo/
+          cd /tmp/repo
+          repo-add maginthemer.db.tar.gz ./*.pkg.tar.zst
+          # release assets cannot be symlinks
+          cp --remove-destination maginthemer.db.tar.gz maginthemer.db
+          cp --remove-destination maginthemer.files.tar.gz maginthemer.files
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view repo >/dev/null 2>&1 ||
+            gh release create repo --title "pacman repo" --notes "Used by pacman, see README"
+          gh release upload repo /tmp/repo/* --clobber

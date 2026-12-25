@@ -1,0 +1,17 @@
+pkgbase = maginthemer
+	pkgdesc = Install, update and theme Magin's dotfiles
+	pkgver = 1.0
+	pkgrel = 1
+	url = https://github.com/CarlosPalmaSantos/Dotfiles
+	arch = any
+	license = unknown
+	makedepends = git
+	depends = bash
+	depends = git
+	depends = sudo
+	source = maginthemer::git+https://github.com/CarlosPalmaSantos/Dotfiles.git
+	source = maginthemer.sh
+	sha256sums = SKIP
+	sha256sums = a1005dd26c3f093fd6ad70ec2ec317ee00e245dcd41815b582340d8bfd04c38d
+
+pkgname = maginthemer
