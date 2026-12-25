@@ -13,6 +13,7 @@
 #   --dry-run     print what would be done, change nothing
 #   --skip a,b    leave modules out
 #   --no-pull     update without pulling the repo
+#   --version     which version this is
 #   --list        theme, font and prompt names
 set -euo pipefail
 
@@ -23,11 +24,13 @@ SYNC_FLAG="${TMPDIR:-/tmp}/maginthemer-synced.$$"
 DRY_RUN=0
 UPDATING=0
 REINSTALL=0
+MENU=0 # set for the pages that are menus, not lists of values
 
 for lib in common ui; do
   source "$ROOT_DIR/lib/$lib.sh"
 done
 load_modules
+VERSION=$(app_version)
 
 usage() { sed -n '2,/^set /s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"; }
 
@@ -130,6 +133,7 @@ cmd_reinstall() { # "yes" when the modules were already picked
 
 cmd_status() {
   current_look
+  echo "version: $VERSION"
   echo "modules: $(saved_modules | tr '\n' ' ')"
   echo "prompt:  $(get_zsh prompt)"
   echo "kitty:   theme=$CUR_THEME font=$CUR_FONT size=$CUR_SIZE opacity=$CUR_OPACITY"
@@ -205,6 +209,7 @@ main() {
         echo "prompt: $(choices_zsh prompt | tr '\n' ' ')"
         return 0
         ;;
+      --version) echo "MaginThemer $VERSION"; return 0 ;;
       -h | --help) usage; return 0 ;;
       *) die "Unknown option: $1 (see --help)" ;;
     esac

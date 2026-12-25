@@ -6,6 +6,62 @@ restore_screen() { printf '\e[?25h\e[?1049l'; }
 
 C_TITLE=$'\e[1;38;5;176m' C_SEL=$'\e[1;38;5;117m' C_OK=$'\e[38;5;114m'
 C_DIM=$'\e[38;5;244m' C_OFF=$'\e[0m'
+C_RED=$'\e[38;5;210m' C_YEL=$'\e[38;5;222m' C_PEACH=$'\e[38;5;216m'
+C_TEAL=$'\e[38;5;116m' C_BLUE=$'\e[38;5;111m'
+
+# ─── Icons ───────────────────────────────────────────────────────────────────
+# Nerd Font glyphs, "icon colour" by menu text. MAGINTHEMER_ICONS=0 hides them
+# (the Linux console cannot draw them).
+declare -gA STYLE=(
+  [Modules]="\uf12e $C_BLUE" [Update]="\uf021 $C_OK" [Reinstall]="\uf01e $C_YEL"
+  [Config]="\uf013 $C_TITLE" [Quit]="\uf08b $C_RED" [Back]="\uf060 $C_DIM"
+  [yay]="\uf187 $C_PEACH" [zsh]="\uf120 $C_OK" [node]="\ue718 $C_OK" [nvim]="\ue62b $C_TEAL"
+  [kitty]="\U000f011b $C_PEACH" [tmux]="\uf0db $C_YEL" [lazygit]="\ue702 $C_RED"
+  [bun]="\uf0e7 $C_YEL" [kde]="\uf332 $C_BLUE"
+  ["Colour theme"]="\uf1fc $C_TITLE" [Font]="\uf031 $C_BLUE" ["Font size"]="\uf034 $C_TEAL"
+  ["Background opacity"]="\uf042 $C_DIM" ["Cursor shape"]="\uf246 $C_PEACH"
+  ["Notify when a command finishes"]="\uf0f3 $C_YEL" ["Notify after long commands"]="\uf0f3 $C_YEL"
+  [Notifications]="\uf0f3 $C_YEL" ["Starship prompt"]="\uf135 $C_RED" [Edit]="\uf044 $C_TEAL"
+)
+
+icons_on() {
+  [[ ${MAGINTHEMER_ICONS:-1} != 0 && ${TERM:-} != linux && ${LC_ALL:-${LC_CTYPE:-${LANG:-}}} == *[Uu][Tt][Ff]* ]]
+}
+
+# Coloured icon followed by a space, for a menu text
+icon() {
+  local key=$1 style glyph
+  [[ $key != "Edit "* ]] || key=Edit
+  style=${STYLE[$key]:-"\uf013 $C_DIM"}
+  icons_on || return 0
+  glyph=${style%% *}
+  printf '%s%b%s  ' "${style#* }" "$glyph" "$C_OFF"
+}
+
+# One line of a menu: icon, label, and the current value or a note
+menu_line() { # text selected
+  local text=$1 label=$1 extra="" colour="" mark="    "
+  case $text in
+    *" (not set up)") label=${text% (not set up)} extra=" (not set up)" colour=$C_DIM ;;
+    Quit) colour=$C_RED ;;
+    Back) colour=$C_DIM ;;
+    "Edit "*) ;;
+    ?????????????????????????????????*) # a setting: label padded to 32, then its value
+      label=${text:0:32} label=${label%"${label##*[! ]}"}
+      extra="$(printf '%*s' $((33 - ${#label})) '')${text:33}" ;;
+  esac
+  if (($2)); then
+    mark="  ${C_SEL}❯${C_OFF} " colour=$'\e[1m'${colour:-$C_SEL}
+  fi
+  printf '%s%s%s%s%s' "$mark" "$(icon "$label")" "$colour" "$label" "$C_OFF"
+  if [[ $extra == " (not set up)" ]]; then
+    printf '%s%s%s\n' "$C_DIM" "$extra" "$C_OFF"
+  else
+    printf '%s%s%s\n' "$C_OK" "$extra" "$C_OFF"
+  fi
+}
+
+rule() { printf '    %s────────────────────────────%s\n' "$C_DIM" "$C_OFF"; }
 
 rgb() { # "#rrggbb" 38|48
   local h=${1#\#}
@@ -44,10 +100,15 @@ preview() {
 }
 
 header() { # step title
-  printf '\n  %s╭────────────────────────────────────────────────╮%s\n' "$C_TITLE" "$C_OFF"
-  printf '  %s│  ◆ MaginThemer %-33s│%s\n' "$C_TITLE" "$( ((DRY_RUN)) && echo '(dry run)')" "$C_OFF"
-  printf '  %s╰────────────────────────────────────────────────╯%s\n' "$C_TITLE" "$C_OFF"
-  printf '  %s%s%s  %s\n\n' "$C_DIM" "$1" "$C_OFF" "$2"
+  local note="v$VERSION" line pad
+  ((!DRY_RUN)) || note+=" (dry run)"
+  printf -v line '%48s' ''
+  line=${line// /─}
+  pad=$((48 - 17 - ${#note}))
+  printf '\n  %s╭%s╮%s\n' "$C_TITLE" "$line" "$C_OFF"
+  printf '  %s│  ◆ MaginThemer  %s%s%*s%s│%s\n' "$C_TITLE" "$C_DIM" "$note" $((pad > 0 ? pad : 0)) "" "$C_TITLE" "$C_OFF"
+  printf '  %s╰%s╯%s\n' "$C_TITLE" "$line" "$C_OFF"
+  printf '  %s%s%s  %s\n\n' "$C_YEL" "$1" "$C_OFF" "$2"
 }
 
 read_key() { # sets KEY
@@ -79,7 +140,7 @@ page_modules() {
         mark="${C_DIM}○"
         ((ON[$id])) && mark="${C_OK}●"
         if ((i == cur)); then printf '  %s❯%s ' "$C_SEL" "$C_OFF"; else printf '    '; fi
-        printf '%s%s %-8s %s%s%s\n' "$mark" "$C_OFF" "$id" "$C_DIM" "${DESC[$id]}" "$C_OFF"
+        printf '%s%s %s%-8s %s%s%s\n' "$mark" "$C_OFF" "$(icon "$id")" "$id" "$C_DIM" "${DESC[$id]}" "$C_OFF"
       done
       printf '\n  %s↑↓ move · space tick · a all/none · enter next · ← menu · q quit%s' "$C_DIM" "$C_OFF"
     )"
@@ -111,7 +172,14 @@ page_choose() { # step title current preview-function option...
       local first=0
       ((cur < 12)) || first=$((cur - 11))
       for ((i = first; i < n && i < first + 12; i++)); do
-        if ((i == cur)); then
+        if ((MENU)); then
+          # A line apart: the way out, and the files you can edit
+          if [[ ${options[i]} == @(Back|Quit) ]] ||
+            { [[ ${options[i]} == "Edit "* ]] && ((i > 0)) && [[ ${options[i - 1]} != "Edit "* ]]; }; then
+            rule
+          fi
+          menu_line "${options[i]}" $((i == cur))
+        elif ((i == cur)); then
           printf '  %s❯ %s%s\n' "$C_SEL" "${options[i]}" "$C_OFF"
         else
           printf '    %s\n' "${options[i]}"
@@ -201,15 +269,6 @@ about_main() {
   case $1 in
     Modules*) printf '  %sChoose what this device has. Installed: %s%s\n' "$C_DIM" "$(saved_modules | tr '\n' ' ')" "$C_OFF" ;;
     Update*) printf '  %sPull this repo, upgrade packages and refresh your modules.%s\n' "$C_DIM" "$C_OFF" ;;
-    Prompt*) printf '  %sPick a starship preset or edit it. Now: %s%s\n' "$C_DIM" "$(current_prompt)" "$C_OFF" ;;
-    Theme*) current_look; preview "$CUR_THEME" ;;
-  esac
-}
-
-about_main() {
-  case $1 in
-    Modules*) printf '  %sChoose what this device has. Installed: %s%s\n' "$C_DIM" "$(saved_modules | tr '\n' ' ')" "$C_OFF" ;;
-    Update*) printf '  %sPull this repo, upgrade packages and refresh your modules.%s\n' "$C_DIM" "$C_OFF" ;;
     Reinstall*) printf '  %sReinstall packages, plugins and links from scratch.%s\n' "$C_DIM" "$C_OFF" ;;
     Config*) printf '  %sSettings for each module, on this device.%s\n' "$C_DIM" "$C_OFF" ;;
   esac
@@ -254,7 +313,7 @@ config_module() { # module
       done < <("files_$id")
     fi
     ((${#entries[@]})) || entries=("Nothing to configure")
-    page_choose "Config" "$id" "" "" "${entries[@]}" "Back" || return 0
+    MENU=1 page_choose "Config" "$id" "" "" "${entries[@]}" "Back" || return 0
     entry=$PICK
     case $entry in
       Back | "Nothing to configure") return 0 ;;
@@ -284,7 +343,7 @@ config_menu() {
     for id in "${IDS[@]}"; do
       if [[ $saved == *" $id "* ]]; then entries+=("$id"); else entries+=("$id (not set up)"); fi
     done
-    page_choose "Config" "Pick a module" "" "" "${entries[@]}" "Back" || return 0
+    MENU=1 page_choose "Config" "Pick a module" "" "" "${entries[@]}" "Back" || return 0
     case $PICK in
       Back) return 0 ;;
       *"(not set up)") ;;
@@ -311,7 +370,7 @@ reinstall_pages() {
 main_menu() {
   open_screen
   while true; do
-    page_choose "Menu" "What now?" "" about_main "Modules" "Update" "Reinstall" "Config" "Quit" || continue
+    MENU=1 page_choose "Menu" "What now?" "" about_main "Modules" "Update" "Reinstall" "Config" "Quit" || continue
     case $PICK in
       Modules) if install_pages; then ACTION=install; break; fi ;;
       Update) ACTION=update; break ;;

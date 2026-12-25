@@ -20,9 +20,12 @@ The first install also links `maginthemer` into `~/.local/bin`.
 | `maginthemer prompt [NAME]` | starship preset, `shared` or `edit` |
 | `maginthemer config [MODULE [KEY VALUE]]` | settings per module, or edit its files |
 | `maginthemer status` | saved modules, prompt and look |
+| `maginthemer --version` | version, also shown in the menu header |
 
 Add `--dry-run` to see what would happen, `--skip tmux,kde` to leave modules
 out, and `--list` for theme, font and prompt names.
+
+The menu icons need a Nerd Font; `MAGINTHEMER_ICONS=0` hides them.
 
 Modules are remembered per device in `~/.local/state/maginthemer`. Unticking one
 stops updating it; nothing is uninstalled. Existing files are renamed to

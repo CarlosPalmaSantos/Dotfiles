@@ -50,6 +50,20 @@ write_file() { # path content
   fi
 }
 
+# Same number as the package: 1.0.r<commits>.<hash>, "+" with local changes
+app_version() {
+  local n hash
+  if [[ -e $ROOT_DIR/.git ]] && n=$(git -C "$ROOT_DIR" rev-list --count HEAD 2>/dev/null); then
+    hash=$(git -C "$ROOT_DIR" rev-parse --short HEAD)
+    [[ -z $(git -C "$ROOT_DIR" status --porcelain --untracked-files=no) ]] || hash+="+"
+    echo "1.0.r$n.$hash"
+  elif [[ -f $ROOT_DIR/VERSION ]]; then
+    cat "$ROOT_DIR/VERSION"
+  else
+    echo "?"
+  fi
+}
+
 # ─── Helpers ─────────────────────────────────────────────────────────────────
 info() { printf '\e[34m>> %s\e[0m\n' "$*"; }
 warn() { printf '\e[33m>> %s\e[0m\n' "$*"; }
