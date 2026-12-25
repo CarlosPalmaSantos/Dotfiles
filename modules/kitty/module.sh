@@ -10,7 +10,7 @@ THEME=keep FONT=keep SIZE=keep OPACITY=keep CURSOR=keep NOTIFY=keep
 
 # name -> "family|package|source" (aur packages need yay)
 FONTS=(jetbrains cascadia fantasque terminus monocraft)
-declare -A FONT_INFO=(
+declare -gA FONT_INFO=( # -g: this file is sourced inside a function
   [jetbrains]="JetBrainsMono Nerd Font Mono|ttf-jetbrains-mono-nerd|repo"
   [cascadia]="CaskaydiaCove Nerd Font Mono|ttf-cascadia-code-nerd|repo"
   [fantasque]="FantasqueSansM Nerd Font Mono|ttf-fantasque-nerd|repo"
