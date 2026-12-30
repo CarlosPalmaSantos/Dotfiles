@@ -7,8 +7,7 @@ url="https://github.com/CarlosPalmaSantos/Dotfiles"
 license=('unknown')
 depends=('bash' 'git' 'sudo')
 makedepends=('git')
-# MAGINTHEMER_SRC lets CI build from its own checkout
-source=("$pkgname::git+${MAGINTHEMER_SRC:-$url.git}" 'maginthemer.sh')
+source=("$pkgname::git+$url.git" 'maginthemer.sh')
 sha256sums=('SKIP' 'cb6d78d9f63f23c29efb6b10aeb8a16e4eb46bd9a690ee053e7c48d703341d0f')
 
 # Every commit is a new version, so yay sees the update

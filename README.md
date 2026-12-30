@@ -33,16 +33,17 @@ stops updating it; nothing is uninstalled. Existing files are renamed to
 
 ## Install as a package
 
-Once per device, after a push to `main` has published the repository:
+The package is built and published by
+[magin-repos](https://github.com/CarlosPalmaSantos/magin-repos). Once per device:
 
 ```sh
 ./packaging/add-repo.sh
 ```
 
-It adds a `[maginthemer]` repository to `/etc/pacman.conf` and installs the
+It adds the `[magin]` repository to `/etc/pacman.conf` and installs the
 package. From then on `yay -S maginthemer` (or `yay -Syu`) updates it; run
-`maginthemer` once afterwards to apply the new version. Each push to `main`
-builds a new version with GitHub Actions.
+`maginthemer` once afterwards to apply the new version. magin-repos checks for
+new commits on `main` every 6 hours; run its `build` workflow to publish sooner.
 
 The package runs from `~/dotfiles` when that checkout exists (and pulls it after
 a package update), otherwise from a copy in `~/.local/share/maginthemer`.
