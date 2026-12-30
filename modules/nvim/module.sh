@@ -16,6 +16,35 @@ do_nvim() {
     info "Installing and updating Neovim plugins"
     run nvim --headless "+Lazy! sync" +qa
   fi
+  install_servers
+}
+
+# The language servers and debuggers the config turns on, installed with Mason
+install_servers() {
+  local want=(html-lsp css-lsp json-lsp eslint-lsp tailwindcss-language-server
+    typescript-language-server dockerfile-language-server
+    docker-compose-language-service clangd js-debug-adapter)
+  if command -v dotnet >/dev/null 2>&1; then want+=(csharp-language-server netcoredbg); fi
+  if command -v zig >/dev/null 2>&1; then want+=(zls); fi
+
+  local missing=() p
+  for p in "${want[@]}"; do
+    [[ -d $HOME/.local/share/nvim/mason/packages/$p ]] || missing+=("$p")
+  done
+  ((${#missing[@]})) || return 0
+
+  # Most of them come from npm, which may only exist through nvm
+  if ! command -v npm >/dev/null 2>&1 && [[ -r /usr/share/nvm/init-nvm.sh ]]; then
+    set +eu # nvm is not written for "set -eu"
+    source /usr/share/nvm/init-nvm.sh
+    set -eu
+  fi
+  command -v npm >/dev/null 2>&1 || warn "No npm: tick the node module to get the web servers."
+
+  info "Installing language servers: ${missing[*]}"
+  run nvim --headless "+Lazy! install" +qa
+  run nvim --headless "+MasonInstall ${missing[*]}" +qa ||
+    warn "Some servers failed: open nvim and look at :MasonLog"
 }
 
 files_nvim() {
