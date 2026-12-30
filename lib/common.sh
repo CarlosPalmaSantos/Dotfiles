@@ -2,26 +2,37 @@
 # shellcheck shell=bash
 
 # ─── Modules ─────────────────────────────────────────────────────────────────
-# Each modules/<id>/module.sh sets DESC and DEFAULT and defines do_<id> and
-# detect_<id>; settings_, choices_, get_, set_ and files_ are optional.
-IDS=(yay zsh node nvim kitty tmux lazygit bun kde) # yay first: others may use it
+# A module is modules/<id>/module.sh, which sets DESC and DEFAULT and defines
+# do_<id> and detect_<id> (settings_, choices_, get_, set_ and files_ are
+# optional), or a one-line entry in lib/catalog.sh when it is only packages.
+IDS=(yay # first: others may use it
+  node bun dotnet java rust go python deno pnpm zig cpp
+  kitty ghostty alacritty wezterm foot konsole kde
+  zsh fish nushell
+  nvim tmux lazygit)
 declare -A DESC=() DEFAULT=() ON=()
+# Which question of the install menu each module belongs to
+declare -A CAT=([yay]=tool [node]=dev [bun]=dev [kitty]=terminal [kde]=terminal
+  [zsh]=shell [nvim]=tool [tmux]=tool [lazygit]=tool)
 
 load_modules() {
-  local id
+  local id kept=()
+  load_catalog
   for id in "${IDS[@]}"; do
-    source "$ROOT_DIR/modules/$id/module.sh"
+    [[ ! -f $ROOT_DIR/modules/$id/module.sh ]] || source "$ROOT_DIR/modules/$id/module.sh"
     ON[$id]=${DEFAULT[$id]}
+    # The KDE entry only exists on machines that have KDE Plasma
+    if [[ $id == kde ]] && { ! command -v plasmashell >/dev/null 2>&1 || ! command -v kwriteconfig6 >/dev/null 2>&1; }; then
+      ON[kde]=0
+      continue
+    fi
+    kept+=("$id")
   done
-  # The KDE entry only exists on machines that have KDE Plasma
-  if ! command -v plasmashell >/dev/null 2>&1 || ! command -v kwriteconfig6 >/dev/null 2>&1; then
-    unset 'IDS[-1]' # kde is last in the list
-    ON[kde]=0
-  fi
+  IDS=("${kept[@]}")
 }
 
 # ─── Per-device settings ─────────────────────────────────────────────────────
-CONF_DIR="$HOME/.config/maginthemer"
+CONF_DIR="$HOME/.config/maginconfig"
 
 conf_get() { # module key default
   local value=""
@@ -128,7 +139,7 @@ link() { # path-in-repo destination
 }
 
 # ─── Saved modules ───────────────────────────────────────────────────────────
-STATE_FILE="${XDG_STATE_HOME:-$HOME/.local/state}/maginthemer/modules"
+STATE_FILE="${XDG_STATE_HOME:-$HOME/.local/state}/maginconfig/modules"
 
 # Without a saved list (first run), recognise what is already set up from the links
 detect_modules() {
@@ -147,6 +158,25 @@ save_modules() { # id...
   ((!DRY_RUN)) || return 0
   mkdir -p "$(dirname "$STATE_FILE")"
   if (($#)); then printf '%s\n' "$@" | sort -u >"$STATE_FILE"; else : >"$STATE_FILE"; fi
+}
+
+# ─── Old name ────────────────────────────────────────────────────────────────
+# This was "maginthemer". Settings move to the new folders, and the old paths
+# stay as links because configs and checkouts may still point at them.
+migrate_name() {
+  local old new
+  for new in "$CONF_DIR" "$(dirname "$STATE_FILE")"; do
+    old=${new%/*}/maginthemer
+    [[ -d $old && ! -L $old && ! -e $new ]] || continue
+    info "Moving $old to $new"
+    run mv "$old" "$new"
+    run ln -s "$new" "$old"
+    # A dry run moved nothing, so keep reading the old place
+    if ((DRY_RUN)); then
+      [[ $new != "$CONF_DIR" ]] || CONF_DIR=$old
+      [[ $new != "${STATE_FILE%/*}" ]] || STATE_FILE=$old/${STATE_FILE##*/}
+    fi
+  done
 }
 
 # ─── Old layout ──────────────────────────────────────────────────────────────

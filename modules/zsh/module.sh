@@ -2,7 +2,7 @@
 DESC[zsh]="Zsh, Oh My Zsh, plugins, starship, fzf, eza, bat"
 DEFAULT[zsh]=1
 ZSH_FILES="$ROOT_DIR/modules/zsh/files"
-ZSH_LOCAL="$HOME/.config/maginthemer/zsh.zsh"    # sourced by .zshrc
+ZSH_LOCAL="$HOME/.config/maginconfig/zsh.zsh"    # sourced by .zshrc
 LOCAL_PROMPT="$HOME/.config/starship.local.toml" # .zshrc prefers this one
 
 detect_zsh() { [[ $HOME/.config/zsh/.zshrc -ef $ZSH_FILES/.zshrc ]]; }
@@ -26,7 +26,8 @@ do_zsh() {
   link modules/zsh/files/starship.toml "$HOME/.config/starship.toml"
   write_prompt # a local prompt built from the shared one follows its updates
 
-  if [[ "$(getent passwd "$(id -un)" | cut -d: -f7)" != */zsh ]]; then
+  # Only while zsh is the login shell you want
+  if [[ $(login_shell) == zsh && "$(getent passwd "$(id -un)" | cut -d: -f7)" != */zsh ]]; then
     run chsh -s "$(command -v zsh || echo /usr/bin/zsh)"
   fi
 }
@@ -70,7 +71,7 @@ get_zsh() {
       # A local prompt made by an earlier version has no saved setting
       local found=shared
       if [[ -f $LOCAL_PROMPT ]]; then
-        found=$(sed -n '1s/^# maginthemer preset: //p' "$LOCAL_PROMPT")
+        found=$(sed -nE '1s/^# magin(config|themer) preset: //p' "$LOCAL_PROMPT")
         found=${found:-custom}
       fi
       conf_get zsh prompt "$found"
@@ -102,7 +103,7 @@ write_prompt() { # [preset] [on|off]
     return 0
   fi
   # Keep a hand-made file before replacing it
-  if [[ -f $LOCAL_PROMPT ]] && ! head -1 "$LOCAL_PROMPT" | grep -q '^# maginthemer preset: '; then
+  if [[ -f $LOCAL_PROMPT ]] && ! head -1 "$LOCAL_PROMPT" | grep -qE '^# magin(config|themer) preset: '; then
     run cp "$LOCAL_PROMPT" "$LOCAL_PROMPT.bak-$STAMP"
   fi
   if [[ $preset == shared && $notify == off ]]; then
@@ -114,7 +115,7 @@ write_prompt() { # [preset] [on|off]
   else
     base=$(starship preset "$preset")
   fi
-  write_file "$LOCAL_PROMPT" "# maginthemer preset: $preset
+  write_file "$LOCAL_PROMPT" "# maginconfig preset: $preset
 $(with_notify $flag <<<"$base")"
 }
 
@@ -137,14 +138,14 @@ prompt_preview() {
 flag() { [[ $(get_zsh "$1") == on ]] && echo 1 || echo 0; }
 
 set_zsh() {
-  detect_zsh || die "Zsh is not set up from this repo: run 'maginthemer install --only zsh' first."
+  detect_zsh || die "Zsh is not set up from this repo: run 'maginconfig install --only zsh' first."
   # Before saving, so an old hand-made file is still recognised
   case $1 in
     prompt) write_prompt "$2" ;;
     notify) write_prompt "$(get_zsh prompt)" "$2" ;;
   esac
   conf_set zsh "$1" "$2"
-  write_file "$ZSH_LOCAL" "# Written by maginthemer
+  write_file "$ZSH_LOCAL" "# Written by maginconfig
 MT_AUTOSUGGESTIONS=$(flag autosuggestions)
 MT_HIGHLIGHTING=$(flag highlighting)
 MT_FZFTAB=$(flag fzftab)

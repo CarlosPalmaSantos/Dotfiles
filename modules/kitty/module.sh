@@ -55,7 +55,7 @@ check_look() {
 
 # Change only the look: no system upgrade, no relinking
 apply_look() {
-  [[ $HOME/.config/kitty -ef $KITTY_DIR ]] || die "Kitty is not set up from this repo: run 'maginthemer install --only kitty' first."
+  [[ $HOME/.config/kitty -ef $KITTY_DIR ]] || die "Kitty is not set up from this repo: run 'maginconfig install --only kitty' first."
   install_font
   write_look
   if [[ $THEME == yami-live && ! -f $KITTY_DIR/yami.conf ]]; then
@@ -106,7 +106,7 @@ write_look() {
     on) notify="notify_on_cmd_finish unfocused 30.0" ;;
     off) notify="notify_on_cmd_finish never" ;;
   esac
-  local out=("# Written by maginthemer; this device only")
+  local out=("# Written by maginconfig; this device only")
   for line in "$theme" "$font" "$size" "$opacity" "$cursor" "$notify" "${other[@]}"; do
     [[ -z $line ]] || out+=("$line")
   done

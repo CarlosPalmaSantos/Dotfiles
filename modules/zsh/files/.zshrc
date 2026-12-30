@@ -1,5 +1,5 @@
 # ── Oh My Zsh ────────────────────────────────────────────────────────────────
-# Prefer the copy next to this file, fall back to the one maginthemer creates.
+# Prefer the copy next to this file, fall back to the one maginconfig creates.
 if [[ -d "$ZDOTDIR/ohmyzsh" ]]; then
   export ZSH="$ZDOTDIR/ohmyzsh"
 else
@@ -12,9 +12,9 @@ ZSH_THEME="" # prompt comes from starship (see bottom)
 # print "plugin not found" on startup. Order matters: syntax-highlighting last.
 _zsh_custom="${ZSH_CUSTOM:-$ZSH/custom}"
 plugins=(git sudo archlinux)
-# Per-device switches from "maginthemer config zsh" (all on when unset)
+# Per-device switches from "maginconfig config zsh" (all on when unset)
 MT_AUTOSUGGESTIONS=1 MT_HIGHLIGHTING=1 MT_FZFTAB=1 MT_EZA=1 MT_BAT=1
-[[ -r $HOME/.config/maginthemer/zsh.zsh ]] && source $HOME/.config/maginthemer/zsh.zsh
+[[ -r $HOME/.config/maginconfig/zsh.zsh ]] && source $HOME/.config/maginconfig/zsh.zsh
 for _p _on in fzf-tab $MT_FZFTAB zsh-autosuggestions $MT_AUTOSUGGESTIONS zsh-syntax-highlighting $MT_HIGHLIGHTING; do
   (( _on )) && [[ -d "$_zsh_custom/plugins/$_p" ]] && plugins+=($_p)
 done
@@ -71,7 +71,7 @@ fi
 alias zshrc='$EDITOR $ZDOTDIR/.zshrc'
 
 # ── Prompt ───────────────────────────────────────────────────────────────────
-# A prompt chosen with "maginthemer prompt" for this device wins
+# A prompt chosen with "maginconfig prompt" for this device wins
 if [[ -r $HOME/.config/starship.local.toml ]]; then
   export STARSHIP_CONFIG=$HOME/.config/starship.local.toml
 elif [[ $STARSHIP_CONFIG == */starship.local.toml ]]; then

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run once per device: adds the [magin] repository to pacman and installs maginthemer.
+# Run once per device: adds the [magin] repository to pacman and installs maginconfig.
 set -euo pipefail
 
 # Drop the old [maginthemer] repository, published from this repository before
@@ -14,4 +14,4 @@ SigLevel = Optional TrustAll
 Server = https://github.com/CarlosPalmaSantos/magin-repos/releases/download/repo
 CONF
 fi
-sudo pacman -Syu maginthemer
+sudo pacman -Syu maginconfig

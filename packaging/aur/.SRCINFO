@@ -1,5 +1,5 @@
-pkgbase = maginthemer
-	pkgdesc = Install, update and theme Magin's dotfiles
+pkgbase = maginconfig
+	pkgdesc = Set up an Arch machine: programming tools, terminal, shell and Magin's dotfiles
 	pkgver = 1.0
 	pkgrel = 1
 	url = https://github.com/CarlosPalmaSantos/Dotfiles
@@ -9,9 +9,11 @@ pkgbase = maginthemer
 	depends = bash
 	depends = git
 	depends = sudo
-	source = maginthemer::git+https://github.com/CarlosPalmaSantos/Dotfiles.git
-	source = maginthemer.sh
+	conflicts = maginthemer
+	replaces = maginthemer
+	source = maginconfig::git+https://github.com/CarlosPalmaSantos/Dotfiles.git
+	source = maginconfig.sh
 	sha256sums = SKIP
-	sha256sums = cb6d78d9f63f23c29efb6b10aeb8a16e4eb46bd9a690ee053e7c48d703341d0f
+	sha256sums = cfa85e7da046abe3c32faf9fa9c9a3edf61e053b13bfdc338e2b5ec8bcb6750c
 
-pkgname = maginthemer
+pkgname = maginconfig

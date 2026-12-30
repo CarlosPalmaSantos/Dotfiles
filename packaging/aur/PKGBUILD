@@ -1,14 +1,17 @@
-pkgname=maginthemer
+pkgname=maginconfig
 pkgver=1.0
 pkgrel=1
-pkgdesc="Install, update and theme Magin's dotfiles"
+pkgdesc="Set up an Arch machine: programming tools, terminal, shell and Magin's dotfiles"
 arch=('any')
 url="https://github.com/CarlosPalmaSantos/Dotfiles"
 license=('unknown')
 depends=('bash' 'git' 'sudo')
 makedepends=('git')
-source=("$pkgname::git+$url.git" 'maginthemer.sh')
-sha256sums=('SKIP' 'cb6d78d9f63f23c29efb6b10aeb8a16e4eb46bd9a690ee053e7c48d703341d0f')
+# Formerly maginthemer: pacman offers the swap on the next upgrade
+conflicts=('maginthemer')
+replaces=('maginthemer')
+source=("$pkgname::git+$url.git" 'maginconfig.sh')
+sha256sums=('SKIP' 'cfa85e7da046abe3c32faf9fa9c9a3edf61e053b13bfdc338e2b5ec8bcb6750c')
 
 # Every commit is a new version, so yay sees the update
 pkgver() {
@@ -19,7 +22,8 @@ pkgver() {
 package() {
   local share="$pkgdir/usr/share/$pkgname"
   install -d "$share"
-  git -C "$pkgname" archive HEAD maginthemer lib modules | tar -x -C "$share"
+  git -C "$pkgname" archive HEAD maginconfig maginthemer lib modules | tar -x -C "$share"
   echo "$pkgver" >"$share/VERSION"
-  install -Dm755 maginthemer.sh "$pkgdir/usr/bin/maginthemer"
+  install -Dm755 maginconfig.sh "$pkgdir/usr/bin/maginconfig"
+  ln -s maginconfig "$pkgdir/usr/bin/maginthemer" # the old command keeps working
 }

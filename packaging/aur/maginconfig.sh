@@ -1,17 +1,34 @@
 #!/usr/bin/env bash
-# Launcher installed by the package. MaginThemer links its config files into
+# Launcher installed by the package. MaginConfig links its config files into
 # your home and writes settings, so it runs from a copy you own, refreshed
 # whenever pacman/yay installs a new version.
 set -euo pipefail
 
-share=${MAGINTHEMER_SHARE:-/usr/share/maginthemer}
-data=${XDG_DATA_HOME:-$HOME/.local/share}/maginthemer
-seen=${XDG_STATE_HOME:-$HOME/.local/state}/maginthemer/package-version
+share=${MAGINCONFIG_SHARE:-/usr/share/maginconfig}
+data_home=${XDG_DATA_HOME:-$HOME/.local/share}
+state_home=${XDG_STATE_HOME:-$HOME/.local/state}
+data=$data_home/maginconfig
+seen=$state_home/maginconfig/package-version
 version=$(cat "$share/VERSION")
 
-# A git checkout (MAGINTHEMER_DIR or ~/dotfiles) wins over the packaged copy
-checkout=${MAGINTHEMER_DIR:-}
-[[ -n $checkout || ! -x $HOME/dotfiles/maginthemer ]] || checkout=$HOME/dotfiles
+# A git checkout (MAGINCONFIG_DIR or ~/dotfiles) wins over the packaged copy.
+# It may still be from before the rename from maginthemer.
+checkout=${MAGINCONFIG_DIR:-${MAGINTHEMER_DIR:-}}
+if [[ -z $checkout ]] && [[ -x $HOME/dotfiles/maginconfig || -x $HOME/dotfiles/maginthemer ]]; then
+  checkout=$HOME/dotfiles
+fi
+
+# Move what maginthemer left, keeping the old path as a link: configs in your
+# home point into the data folder
+adopt() { # base-folder
+  local old=$1/maginthemer new=$1/maginconfig
+  [[ -d $old && ! -L $old && ! -e $new ]] || return 0
+  echo ">> Moving $old to $new"
+  mv "$old" "$new"
+  ln -s "$new" "$old"
+}
+adopt "$state_home"
+[[ -n $checkout ]] || adopt "$data_home"
 
 if [[ -n $checkout ]]; then
   dir=$checkout
@@ -31,8 +48,8 @@ if [[ -n $checkout ]]; then
   fi
 else
   dir=$data
-  if [[ ! -f $seen || $(cat "$seen") != "$version" ]] || [[ ! -x $dir/maginthemer ]]; then
-    echo ">> Installing MaginThemer $version into $dir"
+  if [[ ! -f $seen || $(cat "$seen") != "$version" ]] || [[ ! -x $dir/maginconfig ]]; then
+    echo ">> Installing MaginConfig $version into $dir"
     # Keep the previous version, in case you had edited a file
     if [[ -d $dir ]]; then
       rm -rf "$dir.previous"
@@ -46,4 +63,6 @@ fi
 
 mkdir -p "$(dirname "$seen")"
 echo "$version" >"$seen"
-exec "$dir/maginthemer" "$@"
+cmd=$dir/maginconfig
+[[ -x $cmd ]] || cmd=$dir/maginthemer # a checkout that could not be pulled
+exec "$cmd" "$@"

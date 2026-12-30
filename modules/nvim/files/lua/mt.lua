@@ -1,5 +1,5 @@
--- Per-device settings written by "maginthemer config nvim"
-local path = vim.fn.expand "~/.config/maginthemer/nvim.lua"
+-- Per-device settings written by "maginconfig config nvim"
+local path = vim.fn.expand "~/.config/maginconfig/nvim.lua"
 local ok, settings = false, nil
 if vim.uv.fs_stat(path) then
   ok, settings = pcall(dofile, path)

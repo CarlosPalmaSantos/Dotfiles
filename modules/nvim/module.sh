@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 DESC[nvim]="Neovim and its config"
 DEFAULT[nvim]=1
-NVIM_LOCAL="$HOME/.config/maginthemer/nvim.lua" # read by lua/mt.lua
+NVIM_LOCAL="$HOME/.config/maginconfig/nvim.lua" # read by lua/mt.lua
 
 detect_nvim() { [[ $HOME/.config/nvim -ef $ROOT_DIR/modules/nvim/files ]]; }
 
@@ -61,7 +61,7 @@ lua_bool() { [[ $1 == on ]] && echo true || echo false; }
 
 set_nvim() {
   conf_set nvim "$1" "$2"
-  write_file "$NVIM_LOCAL" "-- Written by maginthemer
+  write_file "$NVIM_LOCAL" "-- Written by maginconfig
 return {
   theme = \"$(get_nvim theme)\",
   notifications = $(lua_bool "$(get_nvim notifications)"),

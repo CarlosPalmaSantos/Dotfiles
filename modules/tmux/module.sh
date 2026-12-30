@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 DESC[tmux]="tmux, its plugin manager and config"
 DEFAULT[tmux]=1
-TMUX_LOCAL="$HOME/.config/maginthemer/tmux.conf" # sourced last by tmux.conf
+TMUX_LOCAL="$HOME/.config/maginconfig/tmux.conf" # sourced last by tmux.conf
 
 detect_tmux() { [[ $HOME/.config/tmux/tmux.conf -ef $ROOT_DIR/modules/tmux/files/tmux.conf ]]; }
 
@@ -40,7 +40,7 @@ set_tmux() {
   conf_set tmux "$1" "$2"
   local prefix
   prefix=$(get_tmux prefix)
-  write_file "$TMUX_LOCAL" "# Written by maginthemer
+  write_file "$TMUX_LOCAL" "# Written by maginconfig
 set -g prefix $prefix
 bind-key $prefix send-prefix
 set -g mouse $(get_tmux mouse)
